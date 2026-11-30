@@ -22,6 +22,7 @@ const FILE_READ_CONCURRENCY: usize = 24;
 // orphaned read is left to finish in the background.
 const FILE_READ_TIMEOUT: Duration = Duration::from_secs(20);
 
+mod agents_file;
 mod attachments;
 mod card_repair;
 mod menu;
@@ -141,6 +142,9 @@ fn init_workspace(path: String) -> Result<(), String> {
             "{\n  \"schemaVersion\": 1,\n  \"members\": []\n}\n".to_string(),
         )?;
     }
+
+    // Teach AI agents the vault format; also upgrades vaults made before this.
+    agents_file::ensure_agents_files(&root);
 
     Ok(())
 }
