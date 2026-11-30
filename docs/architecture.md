@@ -138,6 +138,7 @@ order and add new partials to the barrel at the right position.
   snapshot that already includes the full `updatedAt` line — proof it is the same
   version — with the damaged original kept in `.workspace/damaged/`. Anything it
   can't prove is left untouched and reported.
+- `agents_file.rs` + `vault_agents.md` — the `AGENTS.md` guide written into every workspace on open (plus a `CLAUDE.md` pointer when missing) so AI agents can edit the vault files safely. Limn owns only the marked section, refreshes it when a newer app version opens the vault, never downgrades it, and writes only when the content changes. Keep `vault_agents.md` in step with the card/board format; `tests/storage.test.mjs` checks its examples round-trip.
 - `menu.rs` — the native application menu (`build_app_menu` + `item`).
 - `tests.rs` — `#[cfg(test)]` integration tests (workspace round-trips, Slack posts).
 

@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.9.8",
+    items: [
+      "Work with AI: every workspace now has an AGENTS.md that shows AI assistants how to add boards, cards and steps, mark things done and more, right in your workspace folder.",
+      "Changes an assistant makes show up in Limn right away. Your own notes in AGENTS.md are kept."
+    ]
+  },
+  {
     version: "0.9.7",
     items: [
       "Slack messages now include an “Open in Limn” link that jumps straight to the card.",

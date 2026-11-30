@@ -964,3 +964,51 @@ fn card_repair_detects_unclosed_frontmatter() {
     assert!(!card_repair::is_intact_card("---\nid: \"a\"\nsubtasks: [{"));
     assert!(!card_repair::is_intact_card(""));
 }
+
+#[test]
+fn init_writes_agents_guide_and_claude_pointer() {
+    let root = test_workspace("agents_new");
+    init_workspace(root.to_string_lossy().to_string()).expect("workspace initializes");
+
+    let agents = fs::read_to_string(root.join("AGENTS.md")).expect("AGENTS.md written");
+    assert!(agents.starts_with("<!-- limn-agents "));
+    assert!(agents.contains("# Limn workspace: guide for AI agents"));
+    assert!(agents.trim_end().ends_with("<!-- /limn-agents -->"));
+    assert_eq!(fs::read_to_string(root.join("CLAUDE.md")).unwrap(), "@AGENTS.md\n");
+
+    // A second open leaves both files exactly as they are.
+    let before = fs::metadata(root.join("AGENTS.md")).unwrap().modified().unwrap();
+    init_workspace(root.to_string_lossy().to_string()).expect("workspace re-initializes");
+    assert_eq!(fs::read_to_string(root.join("AGENTS.md")).unwrap(), agents);
+    assert_eq!(fs::metadata(root.join("AGENTS.md")).unwrap().modified().unwrap(), before);
+
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn agents_guide_keeps_peoples_own_notes() {
+    let root = test_workspace("agents_existing");
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("AGENTS.md"), "# Our notes\nBe nice.").unwrap();
+    fs::write(root.join("CLAUDE.md"), "Mine\n").unwrap();
+    init_workspace(root.to_string_lossy().to_string()).expect("workspace initializes");
+
+    let agents = fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    assert!(agents.starts_with("# Our notes\nBe nice.\n\n<!-- limn-agents "));
+    assert_eq!(fs::read_to_string(root.join("CLAUDE.md")).unwrap(), "Mine\n");
+
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn agents_guide_refreshes_forward_but_never_downgrades() {
+    use super::agents_file::{managed_section, next_agents_content};
+
+    let old = format!("Intro\n\n{}Outro\n", managed_section("0.9.0").replace("Limn workspace", "Old guide"));
+    let refreshed = next_agents_content(Some(&old), "0.9.8").expect("older section is refreshed");
+    assert_eq!(refreshed, format!("Intro\n\n{}Outro\n", managed_section("0.9.8")));
+    assert_eq!(next_agents_content(Some(&refreshed), "0.9.8"), None);
+
+    let newer = format!("Intro\n\n{}", managed_section("0.10.0"));
+    assert_eq!(next_agents_content(Some(&newer), "0.9.8"), None);
+}

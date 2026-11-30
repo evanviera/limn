@@ -1034,3 +1034,22 @@ async function readWorkspaceFiles(root) {
   assert.equal(commentExcerpt("a   b\n c"), "a b c");
   assert.equal(commentExcerpt("x".repeat(300)).length, 200);
 }
+
+// The vault AGENTS.md guide (src-tauri/src/vault_agents.md) must describe exactly
+// what Limn writes: its example card parses and re-serializes byte for byte, and
+// its example board parses with every field intact.
+{
+  const guide = await readFile(new URL("../src-tauri/src/vault_agents.md", import.meta.url), "utf8");
+  const blocks = [...guide.matchAll(/```(\w*)\n([\s\S]*?)```/g)];
+  const cardExample = blocks.find(([, , body]) => body.startsWith("---\n"))[2];
+  const card = parseCard(cardExample.replace(/\n$/, ""), "card_mbx2k9q1a7f3kd.md");
+  assert.ok(card, "guide card example parses");
+  assert.equal(serializeCard(card), cardExample.replace(/\n$/, ""));
+  assert.equal(card.subtasks.length, 2);
+  assert.equal(card.subtasks[1].items[0].text, "Check links");
+  assert.equal(card.order, 2000);
+
+  const boardExample = blocks.find(([, lang]) => lang === "json")[2];
+  const parsed = parseWorkspace({ settings: "{}", members: "{}", boards: [{ file_name: "b.json", content: boardExample }], cards: [], warnings: [] });
+  assert.deepEqual(parsed.boards[0], JSON.parse(boardExample));
+}
