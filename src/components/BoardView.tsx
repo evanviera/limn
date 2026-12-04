@@ -266,6 +266,7 @@ export function BoardView(props: BoardViewProps) {
           <EmptyState title="No lists yet" body="Add a list to organize cards on this board." action="Add list" onAction={props.onAddList} />
         )}
         {props.board.lists.map((list, listPosition) => {
+          const sourceListId = dragPreview ? props.cards.find((card) => card.id === dragPreview.cardId)?.listId ?? null : null;
           const listCards = props.cards.filter((card) => card.listId === list.id).sort(compareCardsByOrder);
           // Map the drop index (measured over the *other* cards) onto a position
           // in the rendered list, which still includes the dimmed dragged card.
@@ -283,7 +284,13 @@ export function BoardView(props: BoardViewProps) {
           const isLastList = listPosition === props.board.lists.length - 1;
           const showDropBefore = listIndicatorAt === listPosition;
           const showDropAfter = isLastList && listIndicatorAt === listPosition + 1;
-          const columnClass = `column ${list.collapsed ? "collapsed" : ""} ${draggingListId === list.id ? "list-drag-source" : ""} ${showDropBefore ? "list-drop-before" : ""} ${showDropAfter ? "list-drop-after" : ""}`;
+          // While a card is dragged, the list it will land in lights up, but only
+          // when that is a different list: reordering inside its own list needs
+          // just the insertion line. Driven by state, not :hover, because the
+          // dragged card holds pointer capture and :hover stays on its own list.
+          const isCardDropList =
+            dropTarget?.boardId === props.board.id && dropTarget.listId === list.id && sourceListId !== list.id;
+          const columnClass = `column ${list.collapsed ? "collapsed" : ""} ${isCardDropList ? "card-drop-list" : ""} ${draggingListId === list.id ? "list-drag-source" : ""} ${showDropBefore ? "list-drop-before" : ""} ${showDropAfter ? "list-drop-after" : ""}`;
           if (list.collapsed) {
             return (
               <section

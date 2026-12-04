@@ -526,7 +526,14 @@ test.describe("smoke", () => {
     await page.mouse.move(alphaBox.x + alphaBox.width / 2, alphaBox.y + alphaBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(alphaBox.x + alphaBox.width / 2, alphaBox.y + alphaBox.height / 2 + 20);
+    // Still over its own list: only the insertion line, no list highlight.
+    await expect(page.getByTestId("list-todo")).not.toHaveClass(/card-drop-list/);
     await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2);
+
+    // The list the card will move into lights up (from drag state, not :hover,
+    // which pointer capture pins to the source list); the source list does not.
+    await expect(page.getByTestId("list-in-progress")).toHaveClass(/card-drop-list/);
+    await expect(page.getByTestId("list-todo")).not.toHaveClass(/card-drop-list/);
 
     // The placeholder must stay mounted (never swapped for the 2px indicator) so
     // the empty column keeps a constant height and the drop target does not

@@ -163,13 +163,21 @@
 }
 
 /* Lists are a stable surface — they deliberately do not react to hover, so the
-   board stays calm as the pointer moves across it. Only the drag drop-target
-   below lights up. */
-
-/* Drop-target highlight while a card is being dragged */
-body.is-card-dragging .column:hover {
-  border-color: var(--accent-border);
+   board stays calm as the pointer moves across it. Only the drop target below
+   lights up: the list a dragged card will move into (set from drag state in
+   BoardView, never from :hover). Collapsed rails use the same rule. */
+.column.card-drop-list {
+  border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+/* The rail's expand button sits under the pointer during the drag; keep its
+   hover fill off so the whole rail reads as one tinted target. */
+.column.collapsed.card-drop-list .collapsed-list-body,
+.column.collapsed.card-drop-list .collapsed-list-body:hover {
+  color: var(--text-strong);
+  background: transparent;
 }
 
 .column-header {
