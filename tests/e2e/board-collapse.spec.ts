@@ -140,3 +140,38 @@ for (const delayWrite of [false, true]) {
     await expect(list.locator(".collapsed-list-title")).toHaveText("Incoming work");
   });
 }
+
+test("dragging a card onto a collapsed list highlights it and drops the card there", async ({ page }) => {
+  await openApp(page);
+  await openWorkspace(page);
+  await page.getByTestId("create-board").click();
+  await page.getByTestId("text-dialog-input").fill("Collapsed drop");
+  await page.getByTestId("text-dialog-submit").click();
+
+  await page.getByTestId("add-card-todo").click();
+  await page.getByTestId("text-dialog-input").fill("Alpha");
+  await page.getByTestId("text-dialog-submit").click();
+  await expect(page.getByTestId("card-title-input")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("card-title-input")).toBeHidden();
+
+  await page.getByTestId("collapse-list-in-progress").click();
+  const rail = page.getByTestId("list-in-progress");
+  await expect(rail).toHaveClass(/collapsed/);
+
+  const alphaBox = await page.getByTestId("list-todo").locator(".task-card").first().boundingBox();
+  const railBox = await rail.boundingBox();
+  if (!alphaBox || !railBox) throw new Error("bounding boxes unavailable");
+
+  await page.mouse.move(alphaBox.x + alphaBox.width / 2, alphaBox.y + alphaBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(alphaBox.x + alphaBox.width / 2, alphaBox.y + alphaBox.height / 2 + 20);
+  await page.mouse.move(railBox.x + railBox.width / 2, railBox.y + railBox.height / 2);
+  await expect(rail).toHaveClass(/card-drop-list/);
+  await expect(page.getByTestId("list-todo")).not.toHaveClass(/card-drop-list/);
+  await page.mouse.up();
+
+  await expect(rail).not.toHaveClass(/card-drop-list/);
+  await expect(rail.locator(".collapsed-list-count")).toHaveText("1");
+  await expect(page.getByTestId("list-todo").locator(".task-card")).toHaveCount(0);
+});

@@ -11,6 +11,12 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.9.9",
+    items: [
+      "Dragging a card to another list now highlights that list, including collapsed lists, so you can see where it will land."
+    ]
+  },
+  {
     version: "0.9.8",
     items: [
       "Work with AI: every workspace now has an AGENTS.md that shows AI assistants how to add boards, cards and steps, mark things done and more, right in your workspace folder.",
