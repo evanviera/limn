@@ -48,6 +48,8 @@ export interface BoardViewProps {
   onRevealAttachment: (cardId: string, attachment: Attachment) => Promise<void>;
   onToggleCardCompleted: (card: Card) => Promise<void>;
   onArchiveCard: (card: Card) => Promise<void>;
+  onSkipRepeat?: (card: Card) => Promise<void>;
+  onStopRepeat?: (card: Card) => Promise<void>;
   onDeleteCard: (card: Card) => Promise<void>;
   onOpenContextMenu: OpenContextMenu;
   onCopyText: (text: string) => Promise<void>;
@@ -142,6 +144,11 @@ export function BoardView(props: BoardViewProps) {
       { type: "separator" },
       { label: "Move to board…", icon: "chevron-up-right", onSelect: () => props.onRequestMoveCard(card.id) },
       ...moveItems,
+      ...(card.recurrence && !card.completed && props.onSkipRepeat && props.onStopRepeat ? [
+        { type: "separator" } as ContextMenuItem,
+        { label: "Skip to next date", icon: "refresh", onSelect: () => void props.onSkipRepeat!(card) } as ContextMenuItem,
+        { label: "Stop repeating", icon: "x", onSelect: () => void props.onStopRepeat!(card) } as ContextMenuItem
+      ] : []),
       { type: "separator" },
       { label: "Archive card", icon: "archive", onSelect: () => void props.onArchiveCard(card) },
       { label: "Delete card", icon: "trash", danger: true, onSelect: () => void props.onDeleteCard(card) }

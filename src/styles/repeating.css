@@ -1,0 +1,92 @@
+/* Repeating view: one row per repeating card, with skip / edit / stop. */
+
+.repeating-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.repeating-view .header-actions select { min-width: 150px; }
+
+.repeating-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.repeating-table th {
+  padding: 0 var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
+  text-align: left;
+}
+
+.repeating-table td {
+  padding: var(--space-5);
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+
+.repeating-table tbody tr:hover { background: var(--row-hover); }
+
+.repeating-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.repeating-title strong { color: var(--text-strong); font-weight: var(--weight-medium); }
+.repeating-title span, .repeating-muted { color: var(--text-faint); font-size: var(--text-sm); }
+
+.repeating-due {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+.repeating-due .status-dot,
+.calendar-chip .status-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--text-faint);
+}
+
+.repeating-due.due-overdue { color: var(--danger); }
+.repeating-due.due-overdue .status-dot,
+.calendar-chip.due-overdue .status-dot { background: var(--danger); }
+.repeating-due.due-today { color: var(--warning); }
+.repeating-due.due-today .status-dot,
+.calendar-chip.due-today .status-dot { background: var(--warning); }
+
+.repeating-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.repeating-table tr:hover .repeating-actions,
+.repeating-table tr:focus-within .repeating-actions { opacity: 1; }
+
+.repeating-actions button {
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: var(--text-sm);
+}
+
+
+@media (hover: none) {
+  .repeating-actions { opacity: 1; }
+}

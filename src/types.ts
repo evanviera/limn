@@ -1,4 +1,4 @@
-export type View = "board" | "overview" | "inbox" | "filter" | "archive" | "members" | "settings";
+export type View = "board" | "overview" | "calendar" | "repeating" | "inbox" | "filter" | "archive" | "members" | "settings";
 
 // One open workspace tab: its folder path plus a display name (the workspace's
 // configured name once loaded, otherwise the folder's base name).
@@ -166,14 +166,22 @@ export interface Attachment {
   addedAt: string;
 }
 
-export type RecurrenceUnit = "day" | "week" | "month";
+export type RecurrenceUnit = "day" | "week" | "month" | "year";
 
 export interface RecurrenceRule {
   interval: number;
   unit: RecurrenceUnit;
-  // The intended local-calendar day for monthly schedules. Keeping it explicit
-  // lets Jan 31 -> Feb 28 -> Mar 31 recover after the short month.
+  // The intended local-calendar day for monthly and yearly schedules. Keeping
+  // it explicit lets Jan 31 -> Feb 28 -> Mar 31 recover after the short month.
   anchorDay?: number;
+  // Weekly schedules only: the days a repeat may land on, 0 = Sunday ... 6 =
+  // Saturday. Missing means "the due date's weekday".
+  weekdays?: number[];
+  // Last date (YYYY-MM-DD, inclusive) a repeat may be due. Missing = never ends.
+  until?: string;
+  // "done": the next due date counts from the day the card is completed
+  // instead of from its due date. Missing = on schedule.
+  from?: "done";
 }
 
 export interface Card {

@@ -3,6 +3,7 @@ import type { Attachment, Card, Member } from "../types";
 import { latestImageAttachment } from "../lib/attachments.js";
 import { formatFileSize } from "../lib/format.js";
 import { describeDue } from "../lib/dueDate.js";
+import { recurrenceSummary } from "../lib/recurrence.js";
 import { AttachmentImagePreview } from "./AttachmentImagePreview.js";
 import { Icon } from "./icons.js";
 import { TaskCardChecklist } from "./TaskCardChecklist.js";
@@ -194,6 +195,11 @@ export function TaskCardBody({
             <span className={dueClass} data-testid={`card-due-${card.id}`} title={due.label} aria-label={due.label}>
               <Icon name="calendar" />
               {dueLabel}
+            </span>
+          )}
+          {card.recurrence && !card.completed && (
+            <span className="card-repeat" data-testid={`card-repeat-${card.id}`} title={recurrenceSummary(card.recurrence, card.due)} aria-label={recurrenceSummary(card.recurrence, card.due)}>
+              <Icon name="refresh" />
             </span>
           )}
           <span className="card-footer-details">

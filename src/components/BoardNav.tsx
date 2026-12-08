@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Icon } from "./icons";
+import type { IconName } from "./icons";
 import { countLabel } from "../lib/format";
 import { readCollapsedBoardGroupIds, writeCollapsedBoardGroupIds } from "../lib/viewPreferences";
 import type { Board, BoardGroup } from "../types";
@@ -21,6 +22,8 @@ interface BoardNavProps {
   workspacePath: string;
   onSelectBoard: (boardId: string) => void;
   onOpenOverview: () => void;
+  // Workspace-wide views listed under Overview (Calendar, Repeating).
+  workspaceViews?: Array<{ id: string; label: string; icon: IconName; active: boolean; count?: number; onOpen: () => void }>;
   // Drop `boardId` into category `groupId` (undefined = Ungrouped/flat) at the
   // given index among that category's other boards.
   onMoveBoard: (boardId: string, groupId: string | undefined, index: number) => void;
@@ -62,6 +65,7 @@ export function BoardNav({
   workspacePath,
   onSelectBoard,
   onOpenOverview,
+  workspaceViews = [],
   onMoveBoard,
   onBoardContextMenu,
   onGroupContextMenu,
@@ -281,6 +285,19 @@ export function BoardNav({
       >
         <Icon name="overview" /> Overview
       </button>
+      {workspaceViews.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className={`overview-nav-item${item.active ? " active" : ""}`}
+          aria-current={item.active ? "page" : undefined}
+          data-testid={`nav-${item.id}`}
+          onClick={item.onOpen}
+        >
+          <Icon name={item.icon} /> {item.label}
+          {item.count ? <span className="nav-badge">{item.count}</span> : null}
+        </button>
+      ))}
 
       {totalBoards === 0 && <p className="empty-small">No boards yet.</p>}
 

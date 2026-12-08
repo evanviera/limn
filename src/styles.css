@@ -10,6 +10,8 @@
 @import "./styles/overview.css";
 @import "./styles/filter.css";
 @import "./styles/archive.css";
+@import "./styles/repeating.css";
+@import "./styles/calendar.css";
 @import "./styles/inbox.css";
 @import "./styles/feedback.css";
 @import "./styles/settings.css";

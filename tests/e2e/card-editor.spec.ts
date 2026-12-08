@@ -559,19 +559,24 @@ test.describe("smoke", () => {
     await page.getByTestId("add-card-todo").click();
     await page.getByTestId("text-dialog-input").fill("Water plants");
     await page.getByTestId("text-dialog-submit").click();
-    await page.getByTestId("recurrence-mode").selectOption("interval");
-    await expect(page.getByTestId("recurrence-error")).toContainText("requires a due date");
+    // Picking a repeat on a card with no date starts it today.
+    await page.getByTestId("recurrence-mode").selectOption("monthly");
+    await expect(page.getByTestId("card-due-input")).not.toHaveValue("");
+    await expect(page.getByTestId("recurrence-preview")).toContainText("Next:");
     await page.getByTestId("recurrence-mode").selectOption("none");
-    await expect(page.getByTestId("recurrence-interval")).toHaveCount(0);
-    await page.getByTestId("recurrence-mode").selectOption("interval");
+    await expect(page.getByTestId("recurrence-preview")).toHaveCount(0);
+    await page.getByTestId("recurrence-mode").selectOption("monthly");
+    await page.getByTestId("card-due-input").fill("");
+    await expect(page.getByTestId("recurrence-error")).toContainText("needs a due date");
     await page.getByTestId("save-card").click();
     await expect(page.getByTestId("card-title-input")).toBeVisible();
+    // A preset follows the due date: monthly becomes "on the 31st".
     await page.getByTestId("card-due-input").fill("2099-01-31");
-    await page.getByTestId("recurrence-interval").fill("1");
-    await page.getByTestId("recurrence-unit").selectOption("month");
+    await expect(page.getByTestId("recurrence-mode")).toHaveValue("monthly");
+    await expect(page.getByTestId("recurrence-mode").locator("option:checked")).toHaveText("Every month on the 31st");
     await page.getByTestId("save-card").click();
     await page.getByTestId(/card-open-.*/).click();
-    await expect(page.getByTestId("card-view-recurrence")).toContainText("Every 1 month");
+    await expect(page.getByTestId("card-view-recurrence")).toContainText("Every month on the 31st");
     await page.getByTestId("card-view-complete").click();
     await expect.poll(async () => (await snapshot(page)).cards.length).toBe(2);
     let saved = await snapshot(page);
@@ -585,6 +590,78 @@ test.describe("smoke", () => {
     await expect.poll(async () => (await snapshot(page)).cards.length).toBe(3);
     saved = await snapshot(page);
     expect(saved.cards.filter((file) => file.content.includes("recurrenceSourceId:")).length).toBe(2);
+  });
+
+  test("custom repeats pick weekdays, an end date and after-I-finish", async ({ page }) => {
+    await openApp(page);
+    await openWorkspace(page);
+    await page.getByTestId("create-board").click();
+    await page.getByTestId("text-dialog-input").fill("Custom Repeat Board");
+    await page.getByTestId("text-dialog-submit").click();
+    await page.getByTestId("add-card-todo").click();
+    await page.getByTestId("text-dialog-input").fill("Gym");
+    await page.getByTestId("text-dialog-submit").click();
+    await page.getByTestId("card-due-input").fill("2099-03-02"); // a Monday
+    await page.getByTestId("recurrence-mode").selectOption("custom");
+    await expect(page.getByTestId("recurrence-custom")).toBeVisible();
+    await expect(page.getByTestId("recurrence-day-1")).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId("recurrence-day-3").click();
+    await page.getByTestId("recurrence-day-5").click();
+    await expect(page.getByTestId("recurrence-preview")).toContainText("Wed, Mar 4 · Fri, Mar 6 · Mon, Mar 9");
+    await page.getByTestId("recurrence-day-1").click();
+    await page.getByTestId("recurrence-day-3").click();
+    await page.getByTestId("recurrence-day-5").click();
+    await expect(page.getByTestId("recurrence-error")).toContainText("at least one day");
+    await page.getByTestId("recurrence-day-1").click();
+    await page.getByTestId("recurrence-ends").selectOption("date");
+    await page.getByTestId("recurrence-until").fill("2099-03-20");
+    await page.getByTestId("recurrence-from-done").check();
+    await page.getByTestId("save-card").click();
+    await expect.poll(async () => (await snapshot(page)).cards[0]?.content ?? "").toContain('"weekdays":[1]');
+    const content = (await snapshot(page)).cards[0].content;
+    expect(content).toContain('"until":"2099-03-20"');
+    expect(content).toContain('"from":"done"');
+    await page.getByTestId(/card-open-.*/).click();
+    await expect(page.getByTestId("card-view-recurrence")).toContainText("Every week on Monday, after I finish, until Mar 20, 2099");
+  });
+
+  test("the Repeating view lists repeating cards and can skip, undo and stop them", async ({ page }) => {
+    await openApp(page);
+    await openWorkspace(page);
+    await page.getByTestId("create-board").click();
+    await page.getByTestId("text-dialog-input").fill("Home");
+    await page.getByTestId("text-dialog-submit").click();
+    await page.getByTestId("nav-calendar").click();
+    await page.getByTestId("calendar-tab-repeating").click();
+    await expect(page.getByTestId("repeating-empty")).toBeVisible();
+    await page.getByTestId("repeating-new").click();
+    await page.getByTestId("new-card-title").fill("Water plants");
+    await page.getByTestId("new-card-due").fill("2099-03-03"); // a Tuesday
+    await expect(page.getByTestId("new-card-repeat").locator("option:checked")).toHaveText("Every week on Tuesday");
+    await page.getByTestId("new-card-submit").click();
+    // The new card opens in the editor for steps and notes.
+    await expect(page.getByTestId("card-title-input")).toHaveValue("Water plants");
+    await page.getByTestId("save-card").click();
+    const row = page.locator("[data-testid^='repeating-row-']");
+    await expect(row).toHaveCount(1);
+    await expect(row.getByTestId("repeating-rule")).toHaveText("Every week on Tuesday");
+    await expect(row.getByTestId("repeating-due")).toContainText("Tue, Mar 3");
+    await expect(page.getByTestId("calendar-tab-repeating")).toContainText("1");
+
+    await row.hover();
+    await row.getByTestId("repeating-skip").click();
+    await expect(row.getByTestId("repeating-due")).toContainText("Tue, Mar 10");
+    await expect(page.getByText("Skipped Tue, Mar 3. Next is Tue, Mar 10.")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(row.getByTestId("repeating-due")).toContainText("Tue, Mar 3");
+
+    await row.getByTestId("repeating-more").click();
+    await page.getByRole("menuitem", { name: "Stop repeating" }).click();
+    await expect(row).toHaveCount(0);
+    await expect.poll(async () => (await snapshot(page)).cards[0].content).not.toContain("recurrence:");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(row).toHaveCount(1);
+    await expect.poll(async () => (await snapshot(page)).cards[0].content).toContain('recurrence: {"interval":1,"unit":"week","weekdays":[2]}');
   });
 });
 
