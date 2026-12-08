@@ -66,6 +66,8 @@ git push origin v0.2.0
 
 The release workflow requires `TAURI_SIGNING_PRIVATE_KEY` in GitHub Actions secrets. If the key has a password, also set `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; otherwise leave it empty.
 
+**Updater key move (1.0).** From 1.0, Limn trusts the Forme suite updater key (`plugins.updater.pubkey` in `tauri.conf.json`, the same key as Snapback and Locus). 0.9.x installs still trust Limn's old key, so **1.0.0 must be built while the GitHub secret still holds the old key**. Only after 1.0.0 is published, replace the secret with the suite key (`app-kit/setup-secrets.sh evanviera/limn` from forme-website, with the App Signing volume open). Every later release is signed with the suite key. forme.md's update endpoint sends installs older than 1.0.0 to the 1.0.0 release first, so a 0.9.x install that missed 1.0.0 still updates.
+
 To run the same signed updater-artifact build locally, set those environment variables and run:
 
 ```sh
