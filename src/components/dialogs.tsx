@@ -12,6 +12,8 @@ export interface TextDialogState {
   // Optional extra validation run on submit (e.g. duplicate-name checks).
   // Return an error message to block submission, or null to allow it.
   validate?: (value: string) => string | null;
+  // Optional live note under the field (e.g. the date Limn read from a title).
+  hint?: (value: string) => string | null;
 }
 export interface ConfirmDialogState {
   title: string;
@@ -100,6 +102,7 @@ export function TextDialog({
           />
         </label>
         {validation && <p className="form-error" id="text-dialog-error">{validation}</p>}
+        {!validation && dialog.hint?.(dialog.value) && <p className="text-dialog-hint" data-testid="text-dialog-hint">{dialog.hint(dialog.value)}</p>}
         <footer>
           <button type="button" onClick={onCancel}>Cancel</button>
           <button className="primary" data-testid="text-dialog-submit" disabled={!dialog.value.trim()} type="submit">

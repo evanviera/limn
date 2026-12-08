@@ -110,3 +110,22 @@ export function readCardEditorSideWidth(fallback: number, minimum: number, maxim
 export function writeCardEditorSideWidth(width: number): void {
   writeItem(CARD_EDITOR_SIDE_WIDTH_KEY, String(Math.round(width)));
 }
+
+const CALENDAR_MODE_KEY = "limn-calendar-mode";
+const CALENDAR_SHOW_DONE_KEY = "limn-calendar-show-done";
+
+export function readCalendarMode(): "month" | "week" {
+  return readItem(CALENDAR_MODE_KEY) === "week" ? "week" : "month";
+}
+
+export function writeCalendarMode(mode: "month" | "week"): void {
+  writeItem(CALENDAR_MODE_KEY, mode);
+}
+
+export function readCalendarShowDone(): boolean {
+  return readItem(CALENDAR_SHOW_DONE_KEY) === "true";
+}
+
+export function writeCalendarShowDone(show: boolean): void {
+  writeItem(CALENDAR_SHOW_DONE_KEY, String(show));
+}

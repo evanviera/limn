@@ -42,7 +42,7 @@ import {
   serializeInboxReadState
 } from "../.tmp/storage-test/src/lib/inbox.js";
 import { archiveLocation, archiveReason, archiveTimestamp, compareArchivedCards } from "../.tmp/storage-test/src/lib/archive.js";
-import { buildRecurringSuccessor, nextRecurrenceDate, normalizeRecurrence, recurrenceValidation } from "../.tmp/storage-test/src/lib/recurrence.js";
+import { buildRecurringSuccessor, matchPreset, nextRecurrenceDate, normalizeRecurrence, recurrenceSummary, recurrenceValidation, repeatsAgain, retargetRecurrence, skippedDueDate, upcomingDates } from "../.tmp/storage-test/src/lib/recurrence.js";
 
 const baseCard = {
   id: "card_one",
@@ -164,7 +164,51 @@ assert.equal(nextRecurrenceDate("2026-07-01", { interval: 3, unit: "day" }, "202
 for (const interval of [0, -1, 1.5, Number.NaN]) {
   assert.match(recurrenceValidation({ interval, unit: "day" }, "2026-07-01"), /positive whole number/);
 }
-assert.match(recurrenceValidation({ interval: 1, unit: "day" }, ""), /requires a due date/);
+assert.match(recurrenceValidation({ interval: 1, unit: "day" }, ""), /needs a due date/);
+
+// Weekly on chosen weekdays (2026-12-08 is a Tuesday).
+const monWedFri = { interval: 1, unit: "week", weekdays: [1, 3, 5] };
+assert.deepEqual(upcomingDates("2026-12-07", monWedFri, 4), ["2026-12-09", "2026-12-11", "2026-12-14", "2026-12-16"]);
+const everyOtherTue = { interval: 2, unit: "week", weekdays: [2] };
+assert.deepEqual(upcomingDates("2026-12-08", everyOtherTue, 2), ["2026-12-22", "2027-01-05"]);
+const biweeklyMonThu = { interval: 2, unit: "week", weekdays: [1, 4] };
+assert.deepEqual(upcomingDates("2026-12-07", biweeklyMonThu, 3), ["2026-12-10", "2026-12-21", "2026-12-24"]);
+assert.equal(recurrenceSummary({ interval: 1, unit: "week", weekdays: [1, 2, 3, 4, 5] }, "2026-12-08"), "Every weekday");
+assert.equal(recurrenceSummary({ interval: 1, unit: "week" }, "2026-12-08"), "Every week on Tuesday");
+assert.equal(recurrenceSummary(biweeklyMonThu, "2026-12-07"), "Every 2 weeks on Mon, Thu");
+assert.equal(recurrenceSummary({ interval: 1, unit: "month", anchorDay: 1 }, "2026-12-01"), "Every month on the 1st");
+assert.equal(recurrenceSummary({ interval: 1, unit: "year", anchorDay: 14 }, "2027-03-14"), "Every year on Mar 14");
+assert.equal(recurrenceSummary({ interval: 3, unit: "day", from: "done", until: "2027-01-31" }, "2026-12-08"), "Every 3 days, after I finish, until Jan 31, 2027");
+// Yearly keeps Feb 29 on Feb 28 in short years and recovers it in leap years.
+assert.deepEqual(upcomingDates("2028-02-29", { interval: 1, unit: "year", anchorDay: 29 }, 4), ["2029-02-28", "2030-02-28", "2031-02-28", "2032-02-29"]);
+// "After I finish" counts from the completion day, not the due date.
+assert.equal(nextRecurrenceDate("2026-12-01", { interval: 1, unit: "week", from: "done" }, "2026-12-08"), "2026-12-15");
+assert.equal(nextRecurrenceDate("2026-12-01", { interval: 2, unit: "day", from: "done" }, "2026-11-28"), "2026-11-30");
+// An end date stops the series.
+const ending = { interval: 1, unit: "week", until: "2026-12-20" };
+assert.deepEqual(upcomingDates("2026-12-08", ending, 5), ["2026-12-15"]);
+assert.equal(nextRecurrenceDate("2026-12-15", ending, "2026-12-15"), null);
+assert.equal(repeatsAgain({ ...baseCard, due: "2026-12-15", recurrence: ending }, "2026-12-15"), false);
+assert.equal(repeatsAgain({ ...baseCard, due: "2026-12-08", recurrence: ending }, "2026-12-08"), true);
+assert.match(recurrenceValidation({ interval: 1, unit: "week", until: "2026-12-01" }, "2026-12-08"), /before the due date/);
+assert.match(recurrenceValidation({ interval: 1, unit: "week", weekdays: [] }, "2026-12-08"), /at least one day/);
+// Skipping moves the open card along the schedule without completing it.
+assert.equal(skippedDueDate({ ...baseCard, due: "2026-12-11", recurrence: { interval: 1, unit: "week", weekdays: [5] } }), "2026-12-18");
+assert.equal(skippedDueDate({ ...baseCard, due: "2026-12-15", recurrence: ending }), null);
+// Presets follow the due date; custom rules stay put.
+assert.equal(matchPreset({ interval: 1, unit: "week", weekdays: [2] }, "2026-12-08"), "weekly");
+assert.equal(matchPreset({ interval: 1, unit: "week" }, "2026-12-08"), "weekly");
+assert.equal(matchPreset({ interval: 1, unit: "week", weekdays: [1, 2, 3, 4, 5] }, "2026-12-08"), "weekdays");
+assert.equal(matchPreset({ interval: 2, unit: "week", weekdays: [2] }, "2026-12-08"), "custom");
+assert.deepEqual(retargetRecurrence({ interval: 1, unit: "week", weekdays: [2] }, "2026-12-08", "2026-12-09"), { interval: 1, unit: "week", weekdays: [3] });
+assert.deepEqual(retargetRecurrence({ interval: 1, unit: "month", anchorDay: 8 }, "2026-12-08", "2026-12-15"), { interval: 1, unit: "month", anchorDay: 15 });
+assert.deepEqual(retargetRecurrence(biweeklyMonThu, "2026-12-07", "2026-12-08"), biweeklyMonThu);
+// New fields survive a save/load round trip; unknown junk is dropped.
+assert.deepEqual(normalizeRecurrence({ interval: 1, unit: "week", weekdays: [1, 1, 3], until: "2027-01-01", from: "done", junk: 1 }, "2026-12-07"),
+  { interval: 1, unit: "week", weekdays: [1, 3], until: "2027-01-01", from: "done" });
+assert.equal(normalizeRecurrence({ interval: 1, unit: "day", weekdays: [1] }, "2026-12-07").weekdays, undefined);
+const weeklyCard = { ...baseCard, due: "2026-12-07", recurrence: { interval: 1, unit: "week", weekdays: [1, 3], until: "2027-01-01", from: "done" } };
+assert.deepEqual(parseCard(serializeCard(weeklyCard), weeklyCard.fileName), weeklyCard);
 assert.equal(normalizeRecurrence({ interval: 0, unit: "day" }, "2026-07-01"), undefined);
 
 const recurringCard = {
@@ -1053,3 +1097,35 @@ async function readWorkspaceFiles(root) {
   const parsed = parseWorkspace({ settings: "{}", members: "{}", boards: [{ file_name: "b.json", content: boardExample }], cards: [], warnings: [] });
   assert.deepEqual(parsed.boards[0], JSON.parse(boardExample));
 }
+
+// Quick dates typed at the end of a new card's title. 2026-12-08 is a Tuesday.
+{
+  const { parseQuickDate } = await import("../.tmp/storage-test/src/lib/quickDates.js");
+  const today = "2026-12-08";
+  const q = (text) => parseQuickDate(text, today);
+  assert.deepEqual(q("Send cut tomorrow"), { title: "Send cut", due: "2026-12-09" });
+  assert.deepEqual(q("Send cut today"), { title: "Send cut", due: "2026-12-08" });
+  assert.deepEqual(q("Mix review on Friday"), { title: "Mix review", due: "2026-12-11" });
+  assert.deepEqual(q("Mix review friday"), { title: "Mix review", due: "2026-12-11" });
+  assert.deepEqual(q("Mix review next tuesday"), { title: "Mix review", due: "2026-12-15" });
+  assert.deepEqual(q("Mix review by tue"), { title: "Mix review", due: "2026-12-08" });
+  assert.deepEqual(q("Renew domain Mar 14"), { title: "Renew domain", due: "2027-03-14" });
+  assert.deepEqual(q("Party dec 24th"), { title: "Party", due: "2026-12-24" });
+  assert.deepEqual(q("Book venue in 3 days"), { title: "Book venue", due: "2026-12-11" });
+  assert.deepEqual(q("Book venue in 2 weeks"), { title: "Book venue", due: "2026-12-22" });
+  assert.deepEqual(q("Pay rent every month on the 1st"), { title: "Pay rent", due: "2027-01-01", rule: { interval: 1, unit: "month", anchorDay: 1 } });
+  assert.deepEqual(q("Team sync every Tuesday"), { title: "Team sync", due: "2026-12-08", rule: { interval: 1, unit: "week", weekdays: [2] } });
+  assert.deepEqual(q("Gym every mon, wed and fri"), { title: "Gym", due: "2026-12-09", rule: { interval: 1, unit: "week", weekdays: [1, 3, 5] } });
+  assert.deepEqual(q("Payroll every other friday"), { title: "Payroll", due: "2026-12-11", rule: { interval: 2, unit: "week", weekdays: [5] } });
+  assert.deepEqual(q("Standup every weekday"), { title: "Standup", due: "2026-12-08", rule: { interval: 1, unit: "week", weekdays: [1, 2, 3, 4, 5] } });
+  assert.deepEqual(q("Water plants daily"), { title: "Water plants", due: "2026-12-08", rule: { interval: 1, unit: "day" } });
+  assert.deepEqual(q("Backups every 2 weeks"), { title: "Backups", due: "2026-12-08", rule: { interval: 2, unit: "week", weekdays: [2] } });
+  assert.deepEqual(q("Review weekly tomorrow"), { title: "Review", due: "2026-12-09", rule: { interval: 1, unit: "week", weekdays: [3] } });
+  assert.deepEqual(q("Taxes yearly mar 14"), { title: "Taxes", due: "2027-03-14", rule: { interval: 1, unit: "year", anchorDay: 14 } });
+  // Words that only look like dates, or a title made only of a date, stay as typed.
+  assert.deepEqual(q("Daily"), { title: "Daily" });
+  assert.deepEqual(q("Tomorrow"), { title: "Tomorrow" });
+  assert.deepEqual(q("Fix the Monday report layout"), { title: "Fix the Monday report layout" });
+  assert.deepEqual(q("Call Sam"), { title: "Call Sam" });
+}
+console.log("quick date tests passed");

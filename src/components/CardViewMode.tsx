@@ -102,7 +102,7 @@ export function CardViewMode({
           {card.recurrence && (
             <div className="card-view-fact" data-testid="card-view-recurrence">
               <Icon name="refresh" />
-              <span>{recurrenceSummary(card.recurrence)} · next task on completion</span>
+              <span>{recurrenceSummary(card.recurrence, card.due)}{card.completed ? "" : " · next card when finished"}</span>
             </div>
           )}
           <div className="card-view-fact">

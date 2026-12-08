@@ -465,3 +465,5 @@ body.is-list-dragging * {
   .card-preview-toggle { width: 32px; min-width: 32px; min-height: 32px; }
   .card-more-steps, .card-completed-steps summary { min-height: 32px; }
 }
+.card-repeat { display: inline-flex; align-items: center; color: var(--text-faint); }
+.card-repeat .icon { width: 13px; height: 13px; }

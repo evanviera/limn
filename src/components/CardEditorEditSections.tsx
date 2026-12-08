@@ -16,6 +16,7 @@ import type { ContextMenuItem, OpenContextMenu } from "./contextMenu";
 import { isEditableTextControl, textControlContextItems } from "./contextMenu.js";
 import { Icon, LinkIcon, Spinner } from "./icons.js";
 import { RecurrenceControl } from "./RecurrenceControl.js";
+import { retargetRecurrence } from "../lib/recurrence.js";
 import { Avatar } from "./Avatar.js";
 
 export type NoteLinkDraft = { mode: "selection" | "link"; label: string; url: string };
@@ -433,6 +434,7 @@ export function CardEditorSidePanel({
   onRemoveLabel,
   onUpdateAssignee
 }: CardEditorSidePanelProps) {
+  const setDue = (due: string) => setDraft({ ...draft, due, recurrence: retargetRecurrence(draft.recurrence, draft.due, due) });
   return (
     <aside className="card-editor-side" aria-label="Card properties" data-testid="card-editor-side">
       <div className="side-section">
@@ -496,12 +498,12 @@ export function CardEditorSidePanel({
         >
           <Icon name="calendar" />
           <span>Due date</span>
-          <input data-testid="card-due-input" type="date" value={draft.due} onChange={(event) => setDraft({ ...draft, due: event.target.value })} />
+          <input data-testid="card-due-input" type="date" value={draft.due} onChange={(event) => setDue(event.target.value)} />
         </label>
         <div className="due-shortcuts">
-          <button type="button" data-testid="due-set-today" onClick={() => setDraft({ ...draft, due: dueInputFromToday(0) })}>Today</button>
-          <button type="button" data-testid="due-set-tomorrow" onClick={() => setDraft({ ...draft, due: dueInputFromToday(1) })}>Tomorrow</button>
-          <button type="button" data-testid="due-set-next-week" onClick={() => setDraft({ ...draft, due: dueInputFromToday(7) })}>Next week</button>
+          <button type="button" data-testid="due-set-today" onClick={() => setDue(dueInputFromToday(0))}>Today</button>
+          <button type="button" data-testid="due-set-tomorrow" onClick={() => setDue(dueInputFromToday(1))}>Tomorrow</button>
+          <button type="button" data-testid="due-set-next-week" onClick={() => setDue(dueInputFromToday(7))}>Next week</button>
           <button type="button" data-testid="due-clear" disabled={!draft.due} onClick={() => setDraft({ ...draft, due: "" })}>Clear</button>
         </div>
         {draft.due && (() => {

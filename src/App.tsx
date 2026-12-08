@@ -78,11 +78,16 @@ import { ConflictReview } from "./components/ConflictReview";
 import type { ConflictChoice } from "./components/ConflictReview";
 import { buildConflicts } from "./lib/conflicts";
 import { parseCardDeepLink } from "./lib/deepLink";
-import { buildRecurringSuccessor, localToday, recurrenceValidation } from "./lib/recurrence.js";
+import { buildRecurringSuccessor, localToday, recurrenceValidation, repeatsAgain } from "./lib/recurrence.js";
 import type { ResolveEntity, ReviewConflict, WorkspaceEntities } from "./lib/conflicts";
 import { FilterView } from "./components/FilterView";
 import type { FilterRequest } from "./components/FilterView";
 import { InboxView } from "./components/InboxView";
+import { RepeatingView, openRepeatingCards } from "./components/RepeatingView";
+import { CalendarView } from "./components/CalendarView";
+import type { CalendarTab } from "./components/CalendarTabs";
+import { readCalendarMode, writeCalendarMode } from "./lib/viewPreferences.js";
+import { useRepeatingActions } from "./lib/useRepeatingActions.js";
 import { ConfirmDialog, EmptyState, TextDialog } from "./components/dialogs";
 import type { ConfirmDialogState, TextDialogState } from "./components/dialogs";
 import { ContextMenu, contextMenuScrollPositions, shouldDismissContextMenuOnScroll, isEditableTextControl, textControlContextItems } from "./components/contextMenu";
@@ -257,6 +262,16 @@ export default function App() {
   // shown on the Filter nav item.
   const dueReminders = dueReminderCount(cards, activeMember?.id ?? "");
   const archivedCardCount = cards.filter((card) => card.archived).length;
+  const [calendarMode, setCalendarMode] = useState(readCalendarMode);
+  function selectCalendarTab(tab: CalendarTab) {
+    if (tab === "repeating") {
+      setView("repeating");
+      return;
+    }
+    setCalendarMode(tab);
+    writeCalendarMode(tab);
+    setView("calendar");
+  }
   const inboxItems = useMemo(() => buildInboxItems(cards, activeMemberId, members), [cards, activeMemberId, members]);
   const inboxUnread = inboxUnreadCount(inboxItems, inboxReadState);
 
@@ -285,6 +300,14 @@ export default function App() {
     workspacePath, boards: boardsRef, cards: cardsRef, selectedCardIdRef,
     persistBoard, persistCard, openTextDialog, openConfirmDialog, setArchiveToast,
     setView, setSelectedCardId, setCards, setError, handleSaveOutcome,
+    onCreatedCard: (card) => {
+      setActiveBoardId(card.boardId);
+      setSelectedCardMode("edit");
+      setSelectedCardId(card.id);
+    }
+  });
+  const repeatingActions = useRepeatingActions({
+    cards: cardsRef, persistCard, archiveCard, setToast: setArchiveToast, setError,
     onCreatedCard: (card) => {
       setActiveBoardId(card.boardId);
       setSelectedCardMode("edit");
@@ -1686,11 +1709,18 @@ export default function App() {
       onToggleSubtask: toggleSubtask, onOpenAttachment: openCardAttachment,
       onRevealAttachment: revealCardAttachment, onToggleCardCompleted: toggleCardCompleted,
       onArchiveCard: archiveCard, onDeleteCard: removeCard,
+      onSkipRepeat: repeatingActions.skip, onStopRepeat: repeatingActions.stop,
       onOpenContextMenu: openContextMenu, onCopyText: copyText
     }, openCardFromWorkspaceView);
   }
 
   // Keep the editor in the card's actual board/list context without leaving Overview.
+  function editCardFromWorkspaceView(card: Card) {
+    setActiveBoardId(card.boardId);
+    setSelectedCardMode("edit");
+    setSelectedCardId(card.id);
+  }
+
   function openCardFromWorkspaceView(card: Card) {
     setActiveBoardId(card.boardId);
     setSelectedCardMode("view");
@@ -2034,7 +2064,7 @@ export default function App() {
       ),
       updatedAt: timestamp()
     };
-    if (previous && !previous.completed && normalized.completed && normalized.recurrence && !normalized.recurrenceNextId) {
+    if (previous && !previous.completed && normalized.completed && !normalized.recurrenceNextId && repeatsAgain(normalized, localToday())) {
       normalized.recurrenceNextId = makeId("card");
     }
     let withActivity = previous ? normalized : addActivity(normalized, "created", "Created card");
@@ -2521,7 +2551,7 @@ export default function App() {
   async function toggleCardCompleted(card: Card) {
     const completed = !card.completed;
     const next = addActivity(
-      { ...card, completed, updatedAt: timestamp(), ...(completed && card.recurrence && !card.recurrenceNextId ? { recurrenceNextId: makeId("card") } : {}) },
+      { ...card, completed, updatedAt: timestamp(), ...(completed && !card.recurrenceNextId && repeatsAgain(card, localToday()) ? { recurrenceNextId: makeId("card") } : {}) },
       completed ? "completed" : "updated",
       completed ? "Marked complete" : "Marked incomplete"
     );
@@ -2713,6 +2743,30 @@ export default function App() {
             emptyProgress={emptyArchive.progress}
             onOpenContextMenu={openContextMenu}
             onCopyText={copyText}
+          />
+        )}
+        {view === "repeating" && (
+          <RepeatingView
+            cards={cards}
+            boards={boardChoiceViews}
+            defaultBoardId={activeBoardId}
+            actions={repeatingActions}
+            onOpenCard={openCardFromWorkspaceView}
+            onEditCard={editCardFromWorkspaceView}
+            onOpenContextMenu={openContextMenu}
+            onSelectTab={selectCalendarTab}
+          />
+        )}
+        {view === "calendar" && (
+          <CalendarView
+            cards={cards}
+            boards={boardChoiceViews}
+            mode={calendarMode}
+            defaultBoardId={activeBoardId}
+            repeatingCount={openRepeatingCards(cards).length}
+            actions={repeatingActions}
+            onSelectTab={selectCalendarTab}
+            onOpenCard={openCardFromWorkspaceView}
           />
         )}
         {view === "inbox" && (

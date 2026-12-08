@@ -154,6 +154,9 @@ export function WorkspaceSidebar({
         workspacePath={workspacePath}
         onSelectBoard={onSelectBoard}
         onOpenOverview={() => onSetView("overview")}
+        workspaceViews={[
+          { id: "calendar", label: "Calendar", icon: "calendar", active: view === "calendar" || view === "repeating", onOpen: () => onSetView("calendar") }
+        ]}
         onMoveBoard={onMoveBoard}
         onBoardContextMenu={onBoardContextMenu}
         onGroupContextMenu={onGroupContextMenu}

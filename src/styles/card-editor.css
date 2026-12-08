@@ -560,7 +560,20 @@
 }
 
 .recurrence-control { display: grid; gap: 6px; margin-top: 10px; }
-.recurrence-interval { display: grid; grid-template-columns: auto minmax(54px, .6fr) minmax(92px, 1fr); align-items: center; gap: 6px; }
-.recurrence-interval input, .recurrence-interval select { min-width: 0; }
-.recurrence-help { color: var(--text-muted); font-size: 12px; line-height: 1.35; margin: 0; }
+.recurrence-custom { display: grid; gap: 8px; padding: 10px; border-radius: var(--radius-md); background: var(--subtle-bg); }
+.recurrence-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--text-sm); }
+.recurrence-row > span:first-child { width: 64px; color: var(--text-muted); }
+.recurrence-row input[type="number"] { width: 56px; min-width: 0; }
+.recurrence-row select { min-width: 0; flex: 1; }
+.recurrence-weekdays { display: flex; gap: 3px; }
+.recurrence-weekdays button { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: var(--radius-pill); font-size: var(--text-xs); color: var(--text-muted); background: var(--chip-bg); border: 0; }
+.recurrence-weekdays button.on { background: var(--accent); color: var(--accent-text); font-weight: var(--weight-semibold); }
+.recurrence-row input[type="date"] { flex: 1 1 100%; margin-left: 70px; }
+.recurrence-from { align-items: flex-start; }
+.recurrence-from > span:first-child { padding-top: 1px; }
+.recurrence-from label { display: inline-flex; align-items: center; gap: 6px; color: var(--text); white-space: nowrap; }
+.recurrence-from-options { display: flex; flex-direction: column; gap: 4px; }
+.recurrence-from input[type="radio"] { width: 14px; height: 14px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+.recurrence-help strong { color: var(--text); font-weight: var(--weight-medium); }
+.recurrence-help { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.35; margin: 0; }
 .field-error { color: var(--danger); font-size: 12px; margin: 0; }

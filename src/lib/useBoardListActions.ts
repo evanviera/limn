@@ -4,6 +4,8 @@ import type { SaveOutcome } from "../storage";
 import type { TextDialogState, ConfirmDialogState } from "../components/dialogs";
 import type { ArchiveToastState } from "../components/ArchiveView";
 import { addActivity, createCard, deleteCard, makeId, timestamp } from "../storage.js";
+import { parseQuickDate, quickDateHint } from "./quickDates.js";
+import { localToday } from "./recurrence.js";
 import { countLabel, errorText } from "./format.js";
 import { nextOrderForList } from "./ordering.js";
 
@@ -264,9 +266,11 @@ export function useBoardListActions(options: Options) {
       label: "Card title",
       value: "",
       confirmLabel: "Add card",
-      onSubmit: async (title) => {
+      hint: quickDateHint,
+      onSubmit: async (typed) => {
         const listCards = cards.filter((item) => item.boardId === board.id && item.listId === listId && !item.archived);
-        const card = { ...createCard(board.id, listId, title), order: nextOrderForList(listCards) };
+        const { title, due, rule } = parseQuickDate(typed, localToday());
+        const card = { ...createCard(board.id, listId, title), order: nextOrderForList(listCards), ...(due ? { due } : {}), ...(rule ? { recurrence: rule } : {}) };
         await persistCard(card);
         options.onCreatedCard(card);
       }

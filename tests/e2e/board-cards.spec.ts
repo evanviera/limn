@@ -278,3 +278,25 @@ test("a long completed link keeps its link mark beside the text", async ({ page 
   });
   expect(firstLineTop).toBeLessThan(4);
 });
+
+test("a date or repeat typed at the end of a new card's title sets it", async ({ page }) => {
+  await openApp(page);
+  await openWorkspace(page);
+  await page.getByTestId("create-board").click();
+  await page.getByTestId("text-dialog-input").fill("Home");
+  await page.getByTestId("text-dialog-submit").click();
+  await page.getByTestId("add-card-todo").click();
+  await page.getByTestId("text-dialog-input").fill("Pay rent every month on the 1st");
+  await expect(page.getByTestId("text-dialog-hint")).toContainText("Every month on the 1st");
+  await expect(page.getByTestId("text-dialog-hint")).toContainText("“Pay rent”");
+  await page.getByTestId("text-dialog-submit").click();
+  await expect(page.getByTestId("card-title-input")).toHaveValue("Pay rent");
+  await expect(page.getByTestId("recurrence-mode")).toHaveValue("monthly");
+  await expect(page.getByTestId("card-due-input")).toHaveValue(/-01$/);
+  await page.getByTestId("save-card").click();
+  await expect(page.locator("[data-testid^='card-repeat-']")).toHaveCount(1);
+
+  await page.getByTestId("add-card-todo").click();
+  await page.getByTestId("text-dialog-input").fill("Call Sam");
+  await expect(page.getByTestId("text-dialog-hint")).toHaveCount(0);
+});

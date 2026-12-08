@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.0.0",
+    items: [
+      "Calendar: see every card by its due date in a month or week view. Drag a card to another day to move it, or drag from “No due date” to schedule it. Open it from the sidebar.",
+      "Repeating cards, reworked: pick every weekday, every week on Tuesday, every month on the 1st, every year and more, or set your own days, an end date, or “after I finish”.",
+      "Calendar › Repeating lists all your repeating cards. Skip the next one, change the schedule or stop repeating in one click.",
+      "Type a date as you add a card: “Pay rent every month on the 1st” or “Send cut tomorrow” sets it for you."
+    ]
+  },
+  {
     version: "0.9.9",
     items: [
       "Dragging a card to another list now highlights that list, including collapsed lists, so you can see where it will land."

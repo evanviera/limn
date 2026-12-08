@@ -84,3 +84,10 @@
 .whats-new-body ul { display: grid; gap: var(--space-4); margin: 0; padding-left: 18px; }
 .whats-new-body li { color: var(--text); font-size: var(--text-base); line-height: 1.5; }
 .whats-new-body li::marker { color: var(--text-faint); }
+
+/* New card dialog (Calendar, Repeating). */
+.new-card-dialog { width: min(460px, calc(100vw - 32px)); }
+.new-card-dialog-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
+.new-card-dialog-row select, .new-card-dialog-row input { width: 100%; }
+.new-card-dialog-hint { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.text-dialog-hint { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
