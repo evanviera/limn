@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.0.1",
+    items: [
+      "Right-click a list and choose “Move completed to…” to clear finished cards into another list in one go. Undo is right there if you change your mind.",
+      "A new Limn icon."
+    ]
+  },
+  {
     version: "1.0.0",
     items: [
       "Calendar: see every card by its due date in a month or week view. Drag a card to another day to move it, or drag from “No due date” to schedule it. Open it from the sidebar.",

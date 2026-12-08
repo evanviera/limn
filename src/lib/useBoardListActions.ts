@@ -7,7 +7,7 @@ import { addActivity, createCard, deleteCard, makeId, timestamp } from "../stora
 import { parseQuickDate, quickDateHint } from "./quickDates.js";
 import { localToday } from "./recurrence.js";
 import { countLabel, errorText } from "./format.js";
-import { nextOrderForList } from "./ordering.js";
+import { compareCardsByOrder, nextOrderForList, ORDER_STEP } from "./ordering.js";
 
 interface Options {
   boards: { readonly current: Board[] };
@@ -169,6 +169,49 @@ export function useBoardListActions(options: Options) {
     });
   }
 
+  // Moves every completed (not archived) card in `list` to the end of
+  // `targetListId`, keeping their relative order. One toast offers Undo.
+  async function moveCompletedCards(boardId: string, list: BoardList, targetListId: string) {
+    const board = options.boards.current.find(board => board.id === boardId);
+    const target = board?.lists.find((item) => item.id === targetListId);
+    if (!board || !target || target.id === list.id) {
+      return;
+    }
+    const current = options.cards.current;
+    const done = current
+      .filter((card) => card.boardId === board.id && card.listId === list.id && card.completed && !card.archived)
+      .sort(compareCardsByOrder);
+    if (done.length === 0) {
+      return;
+    }
+    const targetCards = current.filter((card) => card.boardId === board.id && card.listId === target.id && !card.archived);
+    const start = nextOrderForList(targetCards);
+    const moved = done.map((card, index) => addActivity(
+      { ...card, listId: target.id, order: start === 0 ? 0 : start + index * ORDER_STEP },
+      "moved", `Moved from ${list.name} to ${target.name}`
+    ));
+    try {
+      await Promise.all(moved.map((card, index) => persistCard(card, done[index])));
+    } catch (reason) {
+      setError(`Move failed: ${errorText(reason)}`);
+      return;
+    }
+    setArchiveToast({
+      message: `${countLabel(done.length, "completed card")} moved to “${target.name}”.`,
+      actionLabel: "Undo",
+      onAction: async () => {
+        setArchiveToast(null);
+        const latest = options.cards.current;
+        await Promise.all(done.map((original) => {
+          const now = latest.find((card) => card.id === original.id);
+          return now && now.listId === target.id
+            ? persistCard({ ...now, listId: original.listId, order: original.order, updatedAt: timestamp() }, now)
+            : null;
+        }));
+      }
+    });
+  }
+
   async function sortListCardsByDueDate(boardId: string, list: BoardList) {
     const board = options.boards.current.find(board => board.id === boardId);
     if (!board) {
@@ -277,7 +320,7 @@ export function useBoardListActions(options: Options) {
     });
   }
 
-  return { addList, renameList, toggleListCollapsed, deleteList, archiveListCards, sortListCardsByDueDate, deleteListCards, moveList, addCard };
+  return { addList, renameList, toggleListCollapsed, deleteList, archiveListCards, moveCompletedCards, sortListCardsByDueDate, deleteListCards, moveList, addCard };
 }
 
 export type BoardListActions = ReturnType<typeof useBoardListActions>;

@@ -4,7 +4,7 @@ import type { BoardListActions } from "./useBoardListActions";
 
 type SharedProps = Omit<BoardViewProps, "board" | "cards" | "allCards" | "onOpenCard" |
   "onAddList" | "onRenameList" | "onDeleteList" | "onSortListCardsByDueDate" |
-  "onArchiveListCards" | "onDeleteListCards" | "onToggleListCollapsed" | "onMoveList" | "onAddCard">;
+  "onArchiveListCards" | "onMoveCompletedCards" | "onDeleteListCards" | "onToggleListCollapsed" | "onMoveList" | "onAddCard">;
 
 export function createBoardViewProps(board: Board, cards: Card[], actions: BoardListActions,
   shared: SharedProps, onOpenCard: (card: Card) => void): BoardViewProps {
@@ -16,6 +16,7 @@ export function createBoardViewProps(board: Board, cards: Card[], actions: Board
     onDeleteList: list => actions.deleteList(board.id, list),
     onSortListCardsByDueDate: list => actions.sortListCardsByDueDate(board.id, list),
     onArchiveListCards: list => actions.archiveListCards(board.id, list),
+    onMoveCompletedCards: (list, targetListId) => actions.moveCompletedCards(board.id, list, targetListId),
     onDeleteListCards: list => actions.deleteListCards(board.id, list),
     onToggleListCollapsed: list => actions.toggleListCollapsed(board.id, list),
     onMoveList: (listId, index) => actions.moveList(board.id, listId, index),

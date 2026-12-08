@@ -59,6 +59,8 @@
   border-radius: var(--radius-sm);
 }
 
+:root:not([data-quiet]) .task-card footer .due-badge:has(+ .card-repeat) { margin-right: 0; }
+
 :root:not([data-quiet]) .task-card footer .due-badge .icon {
   display: block;
   width: 12px;

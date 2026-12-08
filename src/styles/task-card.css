@@ -466,4 +466,6 @@ body.is-list-dragging * {
   .card-more-steps, .card-completed-steps summary { min-height: 32px; }
 }
 .card-repeat { display: inline-flex; align-items: center; color: var(--text-faint); }
+/* Keep the repeat mark beside the due date, not floating mid-footer. */
+.task-card footer > .due-badge:has(+ .card-repeat) { flex-grow: 0; }
 .card-repeat .icon { width: 13px; height: 13px; }

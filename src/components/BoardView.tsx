@@ -32,6 +32,7 @@ export interface BoardViewProps {
   onDeleteList: (list: BoardList) => Promise<void>;
   onSortListCardsByDueDate: (list: BoardList) => Promise<void>;
   onArchiveListCards: (list: BoardList) => Promise<void>;
+  onMoveCompletedCards: (list: BoardList, targetListId: string) => Promise<void>;
   onDeleteListCards: (list: BoardList) => Promise<void>;
   onToggleListCollapsed: (list: BoardList) => Promise<void>;
   onMoveList: (listId: string, index: number) => Promise<void>;
@@ -87,6 +88,15 @@ export function BoardView(props: BoardViewProps) {
   function listContextItems(list: BoardList): ContextMenuItem[] {
     const activeCardCount = props.cards.filter((card) => card.listId === list.id).length;
     const allCardCount = props.allCards.filter((card) => card.listId === list.id).length;
+    const completedCount = props.cards.filter((card) => card.listId === list.id && card.completed).length;
+    const moveCompletedItems = completedCount === 0 || props.board.lists.length < 2 ? [] : [
+      { type: "separator" } as ContextMenuItem,
+      ...props.board.lists.filter((item) => item.id !== list.id).map<ContextMenuItem>((item) => ({
+        label: `Move ${completedCount} completed to ${item.name}`,
+        icon: "chevron-up-right",
+        onSelect: () => void props.onMoveCompletedCards(list, item.id)
+      }))
+    ];
 
     return [
       { label: "Add card", icon: "plus", onSelect: () => void props.onAddCard(list.id) },
@@ -104,6 +114,7 @@ export function BoardView(props: BoardViewProps) {
         disabled: activeCardCount < 2,
         onSelect: () => void props.onSortListCardsByDueDate(list)
       },
+      ...moveCompletedItems,
       { type: "separator" },
       {
         label: "Archive all cards",
