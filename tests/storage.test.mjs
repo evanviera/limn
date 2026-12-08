@@ -1097,3 +1097,35 @@ async function readWorkspaceFiles(root) {
   const parsed = parseWorkspace({ settings: "{}", members: "{}", boards: [{ file_name: "b.json", content: boardExample }], cards: [], warnings: [] });
   assert.deepEqual(parsed.boards[0], JSON.parse(boardExample));
 }
+
+// Quick dates typed at the end of a new card's title. 2026-12-08 is a Tuesday.
+{
+  const { parseQuickDate } = await import("../.tmp/storage-test/src/lib/quickDates.js");
+  const today = "2026-12-08";
+  const q = (text) => parseQuickDate(text, today);
+  assert.deepEqual(q("Send cut tomorrow"), { title: "Send cut", due: "2026-12-09" });
+  assert.deepEqual(q("Send cut today"), { title: "Send cut", due: "2026-12-08" });
+  assert.deepEqual(q("Mix review on Friday"), { title: "Mix review", due: "2026-12-11" });
+  assert.deepEqual(q("Mix review friday"), { title: "Mix review", due: "2026-12-11" });
+  assert.deepEqual(q("Mix review next tuesday"), { title: "Mix review", due: "2026-12-15" });
+  assert.deepEqual(q("Mix review by tue"), { title: "Mix review", due: "2026-12-08" });
+  assert.deepEqual(q("Renew domain Mar 14"), { title: "Renew domain", due: "2027-03-14" });
+  assert.deepEqual(q("Party dec 24th"), { title: "Party", due: "2026-12-24" });
+  assert.deepEqual(q("Book venue in 3 days"), { title: "Book venue", due: "2026-12-11" });
+  assert.deepEqual(q("Book venue in 2 weeks"), { title: "Book venue", due: "2026-12-22" });
+  assert.deepEqual(q("Pay rent every month on the 1st"), { title: "Pay rent", due: "2027-01-01", rule: { interval: 1, unit: "month", anchorDay: 1 } });
+  assert.deepEqual(q("Team sync every Tuesday"), { title: "Team sync", due: "2026-12-08", rule: { interval: 1, unit: "week", weekdays: [2] } });
+  assert.deepEqual(q("Gym every mon, wed and fri"), { title: "Gym", due: "2026-12-09", rule: { interval: 1, unit: "week", weekdays: [1, 3, 5] } });
+  assert.deepEqual(q("Payroll every other friday"), { title: "Payroll", due: "2026-12-11", rule: { interval: 2, unit: "week", weekdays: [5] } });
+  assert.deepEqual(q("Standup every weekday"), { title: "Standup", due: "2026-12-08", rule: { interval: 1, unit: "week", weekdays: [1, 2, 3, 4, 5] } });
+  assert.deepEqual(q("Water plants daily"), { title: "Water plants", due: "2026-12-08", rule: { interval: 1, unit: "day" } });
+  assert.deepEqual(q("Backups every 2 weeks"), { title: "Backups", due: "2026-12-08", rule: { interval: 2, unit: "week", weekdays: [2] } });
+  assert.deepEqual(q("Review weekly tomorrow"), { title: "Review", due: "2026-12-09", rule: { interval: 1, unit: "week", weekdays: [3] } });
+  assert.deepEqual(q("Taxes yearly mar 14"), { title: "Taxes", due: "2027-03-14", rule: { interval: 1, unit: "year", anchorDay: 14 } });
+  // Words that only look like dates, or a title made only of a date, stay as typed.
+  assert.deepEqual(q("Daily"), { title: "Daily" });
+  assert.deepEqual(q("Tomorrow"), { title: "Tomorrow" });
+  assert.deepEqual(q("Fix the Monday report layout"), { title: "Fix the Monday report layout" });
+  assert.deepEqual(q("Call Sam"), { title: "Call Sam" });
+}
+console.log("quick date tests passed");

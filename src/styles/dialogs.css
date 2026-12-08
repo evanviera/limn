@@ -90,3 +90,4 @@
 .new-card-dialog-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
 .new-card-dialog-row select, .new-card-dialog-row input { width: 100%; }
 .new-card-dialog-hint { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.text-dialog-hint { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
