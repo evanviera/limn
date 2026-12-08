@@ -140,7 +140,10 @@ export function CalendarView(props: CalendarViewProps) {
           : dragHandlers(card))}
       >
         <span className="status-dot" aria-hidden="true" />
-        <span className="calendar-chip-title">{card.title}</span>
+        <span className="calendar-chip-text">
+          <span className="calendar-chip-title">{card.title}</span>
+          {props.mode === "week" && <span className="calendar-chip-meta">{location(card)}</span>}
+        </span>
         {card.recurrence && <Icon name="refresh" />}
       </button>
     );
@@ -221,7 +224,7 @@ export function CalendarView(props: CalendarViewProps) {
         </header>
         <div className="calendar-grid-wrap">
           <div className="calendar-weekdays" aria-hidden="true">
-            {(props.mode === "month" ? WEEKDAY_NAMES : weeks[0].map((date, index) => `${WEEKDAY_NAMES[index]} ${Number(date.slice(8, 10))}`)).map((name) => <span key={name}>{name}</span>)}
+            {WEEKDAY_NAMES.map((name) => <span key={name}>{name}</span>)}
           </div>
           <div className="calendar-grid" style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
             {weeks.flat().map(renderDay)}

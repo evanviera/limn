@@ -149,7 +149,15 @@
 }
 
 .calendar-chip:hover { background: var(--card-hover-bg); box-shadow: var(--card-shadow-hover); }
-.calendar-chip-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-chip-text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.calendar-chip-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-chip-meta { color: var(--text-faint); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-week .calendar-chip { align-items: flex-start; padding: var(--space-3) var(--space-4); }
+.calendar-week .calendar-chip .status-dot { margin-top: 6px; }
+.calendar-week .calendar-chip .icon { margin-top: 3px; }
+.calendar-week .calendar-chip-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.calendar-week .calendar-chip-meta { line-height: 1.4; margin-top: 2px; }
+.calendar-week .calendar-day-cards { gap: var(--space-3); }
 .calendar-chip .icon { flex: none; width: 12px; height: 12px; color: var(--text-faint); }
 .calendar-chip.done { color: var(--text-faint); background: transparent; box-shadow: none; }
 .calendar-chip.done .calendar-chip-title { text-decoration: line-through; }
