@@ -497,6 +497,47 @@ test.describe("smoke", () => {
     await expect(menu.getByRole("menuitem", { name: "Delete all cards" })).toBeDisabled();
   });
 
+  test("a list context menu moves its completed cards to another list, with undo", async ({ page }) => {
+    await openApp(page);
+    await openWorkspace(page);
+
+    await page.getByTestId("create-board").click();
+    await page.getByTestId("text-dialog-input").fill("Tidy Board");
+    await page.getByTestId("text-dialog-submit").click();
+
+    for (const title of ["Alpha", "Beta", "Gamma"]) {
+      await page.getByTestId("add-card-todo").click();
+      await page.getByTestId("text-dialog-input").fill(title);
+      await page.getByTestId("text-dialog-submit").click();
+      await expect(page.getByTestId("card-title-input")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("card-title-input")).toBeHidden();
+    }
+
+    const todoList = page.getByTestId("list-todo");
+    const doneList = page.getByTestId("list-done");
+    const menu = page.getByTestId("context-menu");
+    await page.getByTestId("list-title-todo").click({ button: "right" });
+    await expect(menu.getByRole("menuitem", { name: /completed to/ })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    for (const title of ["Alpha", "Gamma"]) {
+      await todoList.locator(".task-card", { hasText: title }).click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Mark complete" }).click();
+    }
+
+    await page.getByTestId("list-title-todo").click({ button: "right" });
+    await menu.getByRole("menuitem", { name: "Move 2 completed to Done" }).click();
+    await expect(doneList.locator(".task-card")).toHaveCount(2);
+    await expect(todoList.locator(".task-card")).toHaveCount(1);
+    await expect(todoList.locator(".task-card")).toContainText("Beta");
+    await expect(page.getByTestId("archive-toast")).toContainText("2 completed cards moved to “Done”.");
+
+    await page.getByTestId("archive-toast-action").click();
+    await expect(todoList.locator(".task-card")).toHaveCount(3);
+    await expect(doneList.locator(".task-card")).toHaveCount(0);
+  });
+
   test("dragging a card over an empty list keeps the placeholder as a stable drop target", async ({ page }) => {
     await openApp(page);
     await openWorkspace(page);
