@@ -5,7 +5,7 @@ This folder is a Limn workspace (a Trello-style task board). You can read and ch
 ## Layout
 
 ```
-.workspace/settings.json   workspace name, categories, saved views, Slack settings
+.workspace/settings.json   workspace name, categories, saved views, Slack and Atrium settings
 .workspace/members.json    people who can be assigned or @mentioned
 boards/<boardId>.json      one board: its name, category and lists (columns)
 cards/<cardId>.md          one card: frontmatter + Markdown notes
@@ -99,7 +99,7 @@ Optional keys, in their place in the order: `recurrence` after `due`, then `recu
 `settings.json` and `members.json` are pretty-printed JSON with their own `updatedAt`; bump it when you change them.
 
 - Categories: `boardGroups`: `[{"id":"group_…","name":"Clients","createdAt":…,"updatedAt":…}]`. Array order is sidebar order. Deleting a category moves its boards to Ungrouped (remove their `groupId`).
-- Members: `members`: `[{"id":"ada","name":"Ada Lovelace","color":"#2563eb","slackHandle":"U012AB3CD"}]`. The id is the lowercased name with non-alphanumerics as `-`. Colors cycle through `#2563eb #0f766e #b45309 #be123c #7c3aed #4d7c0f`. `slackHandle` is optional.
+- Members: `members`: `[{"id":"ada","name":"Ada Lovelace","color":"#2563eb","slackHandle":"U012AB3CD"}]`. The id is the lowercased name with non-alphanumerics as `-`. Colors cycle through `#2563eb #0f766e #b45309 #be123c #7c3aed #4d7c0f`. `slackHandle` and `email` are optional (`"email":"ada@example.com"` matches the member to their Atrium sign-in).
 - Leave `slackWebhookUrl`, saved views and `schemaVersion` alone unless asked.
 
 When unsure, create one item in the Limn app and copy its shape.

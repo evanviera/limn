@@ -355,6 +355,8 @@ export function mergeSettings(base: WorkspaceSettings, ours: WorkspaceSettings, 
       subtaskCompleted: threeWayScalar(base.slackNotifications.subtaskCompleted, ours.slackNotifications.subtaskCompleted, theirs.slackNotifications.subtaskCompleted).value,
       commentMentioned: threeWayScalar(base.slackNotifications.commentMentioned, ours.slackNotifications.commentMentioned, theirs.slackNotifications.commentMentioned).value,
     },
+    ...mergedWorkspaceId(base.workspaceId, ours.workspaceId, theirs.workspaceId),
+    atrium: threeWayScalar(base.atrium ?? null, ours.atrium ?? null, theirs.atrium ?? null, sameJson).value,
     boardGroups: threeWayListById(base.boardGroups, ours.boardGroups, theirs.boardGroups, {
       id: (item) => item.id,
       mergeItem: (b, o, t) => {
@@ -376,6 +378,13 @@ export function mergeSettings(base: WorkspaceSettings, ours: WorkspaceSettings, 
   };
 
   return { value, clean: true, conflicts: [] };
+}
+
+// The workspace id is made once; if two computers made one at the same time,
+// the merged file keeps theirs (already on disk) so everyone settles on one.
+function mergedWorkspaceId(base?: string, ours?: string, theirs?: string): { workspaceId?: string } {
+  const id = threeWayScalar(base, ours, theirs).value ?? theirs ?? ours;
+  return id ? { workspaceId: id } : {};
 }
 
 // Members never hard-conflict: additions union, removals are honoured, and a

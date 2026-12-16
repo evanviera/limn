@@ -79,7 +79,8 @@ export function MembersView({
       <p className="muted">
         To @mention someone in Slack notifications, enter their Slack member ID
         (in Slack: open their profile → ⋮ → Copy member ID). A display name or
-        handle won't ping them.
+        handle won't ping them. Add someone's email to match them to their Atrium
+        sign-in: Limn knows who they are on their computer, and Atrium tags them.
       </p>
       <div className="member-list">
         {members.length === 0 && <p className="muted">No members yet.</p>}
@@ -117,6 +118,14 @@ export function MembersView({
               onChange={(event) => void onSave({ ...member, slackHandle: event.target.value })}
               aria-label={`${member.name} Slack member ID`}
               placeholder="Slack member ID (U024BE7LH)"
+            />
+            <input
+              data-testid={`member-${member.id}-email`}
+              type="email"
+              value={member.email ?? ""}
+              onChange={(event) => void onSave({ ...member, email: event.target.value })}
+              aria-label={`${member.name} email`}
+              placeholder="Email (optional)"
             />
             <button data-testid={`member-${member.id}-remove`} onClick={() => void onRemove(member.id)}>Remove</button>
           </div>

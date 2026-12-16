@@ -21,6 +21,7 @@ export function createDefaultSettings(workspaceName: string): WorkspaceSettings 
     slackWebhookUrl: "",
     slackMovedToListNames: DEFAULT_MOVED_TO_LIST_NAMES,
     slackNotifications: { ...DEFAULT_SLACK_NOTIFICATIONS },
+    atrium: null,
     boardGroups: [],
     savedViews: [],
     createdAt: now,

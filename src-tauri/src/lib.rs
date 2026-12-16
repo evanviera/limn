@@ -27,6 +27,7 @@ mod attachments;
 mod card_repair;
 mod menu;
 mod open_workspaces;
+mod pairing;
 mod persist;
 mod storage_hints;
 
@@ -638,6 +639,27 @@ fn watch_workspace(path: String, window: Window, state: State<WatchState>) -> Re
     Ok(())
 }
 
+fn pairing_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().data_dir().map_err(display_err)?.join("Forme"))
+}
+
+// Forme pairing (docs/forme-pairing.md): Limn's card, other apps' cards, and
+// notes for Atrium. Only this computer's `Forme/` folder; nothing leaves it.
+#[tauri::command]
+fn pairing_card(app: AppHandle, name: String) -> Result<Option<String>, String> {
+    Ok(pairing::read_card(&pairing_dir(&app)?, &name))
+}
+
+#[tauri::command]
+fn write_pairing_card(app: AppHandle, text: String) -> Result<(), String> {
+    pairing::write_card(&pairing_dir(&app)?, "limn", &text)
+}
+
+#[tauri::command]
+fn send_pairing_note(app: AppHandle, to: String, text: String) -> Result<String, String> {
+    pairing::send_note(&pairing_dir(&app)?, &to, &text)
+}
+
 #[tauri::command]
 async fn post_slack(webhook_url: String, message: String) -> Result<(), String> {
     let client = reqwest::Client::new();
@@ -776,6 +798,9 @@ pub fn run() {
             find_card_workspace,
             watch_workspace,
             post_slack,
+            pairing_card,
+            write_pairing_card,
+            send_pairing_note,
             open_external,
             open_workspace_folder,
             export_calendar,

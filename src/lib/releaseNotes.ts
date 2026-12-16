@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.1.0",
+    items: [
+      "Card updates in Atrium: in Settings, pick an Atrium channel for this workspace. When someone assigns, completes or moves a card, checks off a step or @mentions a teammate, it posts there through their own Atrium, with the right people tagged.",
+      "Only workspaces you link post anything. Your other workspaces stay private, and Atrium finds your Limn workspaces on this computer by itself.",
+      "Members can have an email. If it matches the email you signed in to Atrium with, Limn knows who you are without asking, and Atrium tags people by their email."
+    ]
+  },
+  {
     version: "1.0.1",
     items: [
       "Right-click a list and choose “Move completed to…” to clear finished cards into another list in one go. Undo is right there if you change your mind.",

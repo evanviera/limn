@@ -26,6 +26,7 @@ export interface HarnessSnapshot {
   externalLinks: string[];
   loadWorkspaceCount: number;
   slack: Array<{ webhookUrl: string; message: string }>;
+  pairing: { cards: Record<string, string>; notes: Array<{ to: string; text: string }> };
   updater: {
     mode: "none" | "available" | "install-fail";
     installed: boolean;
@@ -124,6 +125,15 @@ export async function emitDeepLink(page: Page, url: string): Promise<void> {
       detail: { type: "emitDeepLink", url: nextUrl }
     }));
   }, url);
+}
+
+/** Stand in for another Forme app (Atrium) writing its pairing card on this computer. */
+export async function setPairingCard(page: Page, name: string, text: string): Promise<void> {
+  await page.evaluate(({ name: n, text: t }) => {
+    document.dispatchEvent(new CustomEvent("limn-e2e-command", {
+      detail: { type: "setPairingCard", name: n, text: t }
+    }));
+  }, { name, text });
 }
 
 /** Stand in for choosing a native menu item, e.g. "show-whats-new". */

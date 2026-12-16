@@ -18,7 +18,7 @@ import {
   makeId,
   timestamp
 } from "./lib/workspaceFactory.js";
-import type { Attachment, Board, BoardGroup, Card, CardFilter, Comment, ConflictFile, DeleteResult, Member, MembersFile, OpenWorkspacesState, SavedView, SlackNotificationSettings, Subtask, SubtaskListItem, WorkspaceCards, WorkspaceFileResult, WorkspaceFiles, WorkspaceMeta, WorkspaceSettings, WriteResult } from "./types";
+import type { AtriumLink, Attachment, Board, BoardGroup, Card, CardFilter, Comment, ConflictFile, DeleteResult, Member, MembersFile, OpenWorkspacesState, SavedView, SlackNotificationSettings, Subtask, SubtaskListItem, WorkspaceCards, WorkspaceFileResult, WorkspaceFiles, WorkspaceMeta, WorkspaceSettings, WriteResult } from "./types";
 
 export type { SaveOutcome } from "./lib/mergeWrite.js";
 export {
@@ -399,6 +399,20 @@ export async function postSlack(webhookUrl: string, message: string): Promise<vo
   await invoke("post_slack", { webhookUrl, message });
 }
 
+// Forme pairing (docs/forme-pairing.md): cards and notes shared with other
+// Forme apps on this computer.
+export async function readPairingCard(name: string): Promise<string | null> {
+  return invoke<string | null>("pairing_card", { name });
+}
+
+export async function writePairingCard(text: string): Promise<void> {
+  await invoke("write_pairing_card", { text });
+}
+
+export async function sendPairingNote(to: string, text: string): Promise<void> {
+  await invoke("send_pairing_note", { to, text });
+}
+
 export function parseWorkspace(files: WorkspaceFiles): WorkspaceData {
   const diagnostics = [...(files.warnings ?? [])];
   const settingsResult = safeJson<Partial<WorkspaceSettings> & { slackNotifications?: unknown }>(files.settings, createDefaultSettings("Limn Workspace"));
@@ -496,6 +510,8 @@ function normalizeWorkspaceSettings(settings: Partial<WorkspaceSettings> & { sla
     slackWebhookUrl: typeof settings.slackWebhookUrl === "string" ? settings.slackWebhookUrl : fallback.slackWebhookUrl,
     slackMovedToListNames: normalizeMovedToListNames(settings),
     slackNotifications: normalizeSlackNotifications(settings.slackNotifications),
+    ...(typeof settings.workspaceId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(settings.workspaceId) ? { workspaceId: settings.workspaceId } : {}),
+    atrium: normalizeAtriumLink(settings.atrium),
     boardGroups: normalizeBoardGroups(settings.boardGroups),
     savedViews: normalizeSavedViews((settings as { savedViews?: unknown }).savedViews),
     createdAt: typeof settings.createdAt === "string" ? settings.createdAt : fallback.createdAt,
@@ -561,6 +577,22 @@ function normalizeMovedToListNames(settings: Partial<WorkspaceSettings> & { slac
   return DEFAULT_MOVED_TO_LIST_NAMES;
 }
 
+function normalizeAtriumLink(value: unknown): AtriumLink | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+  const link = value as Partial<Record<keyof AtriumLink, unknown>>;
+  if (typeof link.workspaceId !== "string" || !link.workspaceId || typeof link.channelId !== "string" || !/^[a-z0-9-]{1,40}$/.test(link.channelId)) {
+    return null;
+  }
+  return {
+    workspaceId: link.workspaceId,
+    workspaceName: typeof link.workspaceName === "string" ? link.workspaceName : "",
+    channelId: link.channelId,
+    channelName: typeof link.channelName === "string" ? link.channelName : link.channelId
+  };
+}
+
 function normalizeSlackNotifications(value: unknown): SlackNotificationSettings {
   const settings = value && typeof value === "object" ? value as Partial<Record<keyof SlackNotificationSettings, unknown>> : {};
   return {
@@ -589,7 +621,8 @@ function normalizeMembers(value: unknown): Member[] {
       id: member.id,
       name: member.name,
       color: member.color,
-      slackHandle: typeof member.slackHandle === "string" ? member.slackHandle : undefined
+      slackHandle: typeof member.slackHandle === "string" ? member.slackHandle : undefined,
+      email: typeof member.email === "string" && member.email.trim() ? member.email.trim().slice(0, 254) : undefined
     }];
   });
 }

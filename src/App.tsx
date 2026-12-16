@@ -117,6 +117,7 @@ import {
   type InboxReadState
 } from "./lib/inbox";
 import { listNameTriggersMoveNotification } from "./lib/notifications";
+import { useAtriumPairing } from "./lib/useAtriumPairing.js";
 import { compareBoardsByOrder, compareCardsByOrder, nextOrderForList, placeInList } from "./lib/ordering";
 import { commentExcerpt, escapeSlack, mentionedMembers, slackCardMessage, SLACK_TEST_MESSAGE } from "./lib/slack.js";
 import { clampListWidth, countLabel, errorText, initials, readStoredListWidth, readStoredListWidthMode, readStoredThemeMode, sameJson, selectActiveBoardId, slackTag, upsertById, workspaceBaseName } from "./lib/format";
@@ -261,6 +262,8 @@ export default function App() {
   // Personal overdue + due-today count across every board — the reminder nudge
   // shown on the Filter nav item.
   const dueReminders = dueReminderCount(cards, activeMember?.id ?? "");
+  // Card updates for Atrium, through Atrium on this computer (docs/forme-pairing.md).
+  const noteAtrium = useAtriumPairing(workspacePath, settings, activeMember, openWorkspaces.map((workspace) => workspace.path), members, (memberId) => selectActiveMember(memberId));
   const archivedCardCount = cards.filter((card) => card.archived).length;
   const [calendarMode, setCalendarMode] = useState(readCalendarMode);
   function selectCalendarTab(tab: CalendarTab) {
@@ -1693,6 +1696,7 @@ export default function App() {
       const configuredListNames = settingsRef.current?.slackMovedToListNames ?? "";
       if (result && result.status !== "conflict" && !sameList && listNameTriggersMoveNotification(movedListName, configuredListNames)) {
         await sendSlack(null, slackCardMessage(moved.id, [`➡️ Card moved to ${escapeSlack(movedListName)}: ${escapeSlack(moved.title)}`, `Assigned to: ${assigneeSlackTags(moved)}`, `Board: ${escapeSlack(sourceBoard.name)}`, actorSlackLine()]));
+        await noteAtrium("moved", moved, movedListName);
       }
     } catch (reason) {
       setError(`Move failed: ${errorText(reason)}`);
@@ -1891,6 +1895,7 @@ export default function App() {
       await persistCard(next, card);
       if (completed && subtask && !subtask.completed) {
         await sendSlack("subtaskCompleted", stepCompletedSlackMessage(subtask.title, card));
+        await noteAtrium("step", card, subtask.title);
       }
     } catch (reason) {
       setError(`Sub-task update failed: ${errorText(reason)}`);
@@ -2069,6 +2074,7 @@ export default function App() {
     }
     let withActivity = previous ? normalized : addActivity(normalized, "created", "Created card");
     const slackMessages: Array<{ key: SlackNotificationKey; message: string }> = [];
+    const atriumNotes: Array<{ event: "completed" | "assigned" | "step"; detail?: string }> = [];
 
     if (previous && previous.completed !== normalized.completed && normalized.completed) {
       withActivity = addActivity(withActivity, "completed", "Marked complete");
@@ -2076,6 +2082,7 @@ export default function App() {
         key: "cardCompleted",
         message: cardCompletedSlackMessage(normalized)
       });
+      atriumNotes.push({ event: "completed" });
     }
 
     if (previous && previous.assignees.join(",") !== normalized.assignees.join(",")) {
@@ -2084,6 +2091,7 @@ export default function App() {
         key: "cardAssigned",
         message: slackCardMessage(normalized.id, [`👤 Card assigned: ${escapeSlack(normalized.title)}`, `Assigned to: ${assigneeSlackTags(normalized)}`, `Board: ${escapeSlack(boardName(normalized.boardId))}`, actorSlackLine()])
       });
+      atriumNotes.push({ event: "assigned" });
     }
 
     if (previous) {
@@ -2094,6 +2102,7 @@ export default function App() {
             key: "subtaskCompleted",
             message: stepCompletedSlackMessage(subtask.title, normalized)
           });
+          atriumNotes.push({ event: "step", detail: subtask.title });
         }
       }
     }
@@ -2108,6 +2117,9 @@ export default function App() {
     if (result && result.status !== "conflict") {
       for (const slackMessage of slackMessages) {
         await sendSlack(slackMessage.key, slackMessage.message);
+      }
+      for (const note of atriumNotes) {
+        await noteAtrium(note.event, normalized, note.detail);
       }
     }
   }
@@ -2229,6 +2241,7 @@ export default function App() {
     if (mentioned.length === 0) {
       return;
     }
+    await noteAtrium("mention", card, body, mentioned);
     const tags = mentioned.map((member) => slackTag(member.slackHandle) || escapeSlack(member.name)).join(", ");
     await sendSlack("commentMentioned", slackCardMessage(card.id, [
       `💬 ${slackTag(author.slackHandle) || escapeSlack(author.name)} mentioned ${tags} on ${escapeSlack(card.title)}`,
@@ -2561,6 +2574,7 @@ export default function App() {
     if (completed && result && result.status !== "conflict") {
       if (result.status === "written") await ensureRecurringSuccessor(next);
       await sendSlack("cardCompleted", cardCompletedSlackMessage(next));
+      await noteAtrium("completed", next);
     }
   }
 
