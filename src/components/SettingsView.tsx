@@ -5,6 +5,7 @@ import { settingsUpdateMessage, type UpdateStatus } from "../lib/updateMessages"
 import { MAX_LIST_WIDTH, MIN_LIST_WIDTH, type ListWidthMode, type SlackNotificationKey } from "../lib/constants";
 import { clampListWidth } from "../lib/format";
 import { Icon, Spinner } from "./icons";
+import { AtriumSettings } from "./AtriumSettings.js";
 import { isEditableTextControl, textControlContextItems, type OpenContextMenu } from "./contextMenu";
 
 export function SettingsView({
@@ -233,6 +234,8 @@ export function SettingsView({
           </label>
         </div>
       </section>
+
+      <AtriumSettings draft={draft} onChange={setDraft} />
 
       <section
         className="settings-section"

@@ -29,6 +29,8 @@ interface HarnessSnapshot {
   externalLinks: string[];
   loadWorkspaceCount: number;
   slack: Array<{ webhookUrl: string; message: string }>;
+  // Forme pairing: app cards and the notes Limn left for other apps.
+  pairing: { cards: Record<string, string>; notes: Array<{ to: string; text: string }> };
   updater: {
     mode: UpdaterMode;
     installed: boolean;
@@ -66,6 +68,7 @@ function makeStore(path: string): WorkspaceStore {
       workspaceName: workspaceBaseName(path),
       slackWebhookUrl: "",
       slackMovedToListNames: "Done",
+      atrium: null,
       slackNotifications: {
         cardCompleted: true,
         cardAssigned: true,
@@ -114,6 +117,7 @@ const workspacePickQueue: string[] = [];
 const listeners = new Map<string, Set<Handler<any>>>();
 const externalLinks: string[] = [];
 const slack: Array<{ webhookUrl: string; message: string }> = [];
+const pairing: HarnessSnapshot["pairing"] = { cards: {}, notes: [] };
 const promptQueue: Array<string | null> = [];
 const confirmQueue: boolean[] = [];
 const attachmentPickQueue: string[][] = [];
@@ -145,6 +149,8 @@ if (new URLSearchParams(window.location.search).has("resetLimnE2e")) {
     for (const file of restored.cards) {
       store.cards.set(file.file_name, file.content);
     }
+    Object.assign(pairing.cards, restored.pairing?.cards ?? {});
+    pairing.notes.push(...(restored.pairing?.notes ?? []));
     store.conflictFiles.clear();
     for (const file of restored.conflicts ?? []) {
       store.conflictFiles.set(file.file_name, file.content);
@@ -190,6 +196,7 @@ function snapshot(): HarnessSnapshot {
     externalLinks: [...externalLinks],
     loadWorkspaceCount: store.loadWorkspaceCount,
     slack: [...slack],
+    pairing: { cards: { ...pairing.cards }, notes: [...pairing.notes] },
     updater: { ...updater }
   };
 }
@@ -585,6 +592,16 @@ window.__LIMN_TEST_IPC__ = {
         slack.push({ webhookUrl: args.webhookUrl, message: args.message });
         updateDebugState();
         return undefined as T;
+      case "pairing_card":
+        return (pairing.cards[String(args?.name)] ?? null) as T;
+      case "write_pairing_card":
+        // No updateDebugState here: persisting the snapshot mid-session would
+        // also persist open tabs, changing what a reload shows. Tests read live.
+        pairing.cards.limn = String(args?.text);
+        return undefined as T;
+      case "send_pairing_note":
+        pairing.notes.push({ to: String(args?.to), text: String(args?.text) });
+        return `${pairing.notes.length}.json` as T;
       case "open_external":
         if (typeof args?.url !== "string") {
           throw new Error("Missing external URL");
@@ -692,6 +709,7 @@ function applyCommand(
     | { type: "dropFiles"; paths: string[]; x?: number; y?: number }
     | { type: "setUpdaterMode"; mode: UpdaterMode }
     | { type: "resetSlack" }
+    | { type: "setPairingCard"; name: string; text: string }
     | { type: "emitDeepLink"; url: string }
     | { type: "emitMenuCommand"; command: string }
 ) {
@@ -734,6 +752,10 @@ function applyCommand(
     case "resetSlack":
       window.__LIMN_E2E__?.resetSlack();
       updateDebugState();
+      break;
+    case "setPairingCard":
+      // Stand in for another Forme app (Atrium) writing its card on this computer.
+      pairing.cards[detail.name] = detail.text;
       break;
     case "emitDeepLink":
       // Stand in for the OS handing the app a limn://card/<id> link.

@@ -5,7 +5,7 @@ This folder is a Limn workspace (a Trello-style task board). You can read and ch
 ## Layout
 
 ```
-.workspace/settings.json   workspace name, categories, saved views, Slack settings
+.workspace/settings.json   workspace name, categories, saved views, Slack and Atrium settings
 .workspace/members.json    people who can be assigned or @mentioned
 boards/<boardId>.json      one board: its name, category and lists (columns)
 cards/<cardId>.md          one card: frontmatter + Markdown notes

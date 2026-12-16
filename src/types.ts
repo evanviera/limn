@@ -24,6 +24,14 @@ export interface WorkspaceSettings {
   // this is configurable rather than hard-coded to a "Done" column.
   slackMovedToListNames: string;
   slackNotifications: SlackNotificationSettings;
+  // Stable id for this workspace, made when it's first linked to Atrium. Other
+  // Forme apps on the computer use it to tell workspaces apart.
+  workspaceId?: string;
+  // The Atrium channel card updates post to (through Atrium on each person's
+  // computer), or null when this workspace doesn't post to Atrium. Shared in
+  // settings.json so one person sets it for everyone. Uses the same event
+  // toggles as Slack (slackNotifications, slackMovedToListNames).
+  atrium: AtriumLink | null;
   boardGroups: BoardGroup[];
   savedViews: SavedView[];
   createdAt: string;
@@ -67,6 +75,13 @@ export interface SavedView {
   filter: CardFilter;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AtriumLink {
+  workspaceId: string;
+  workspaceName: string;
+  channelId: string;
+  channelName: string;
 }
 
 export interface SlackNotificationSettings {

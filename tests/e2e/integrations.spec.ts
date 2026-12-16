@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { emitDeepLink, openApp, openWorkspace, setUpdaterMode, snapshot } from "./harness";
+import { emitDeepLink, openApp, openWorkspace, setPairingCard, setUpdaterMode, snapshot } from "./harness";
 
 test.describe("smoke", () => {
   test("Slack notifications tag assigned member handles", async ({ page }) => {
@@ -41,6 +41,44 @@ test.describe("smoke", () => {
     await expect.poll(async () => (await snapshot(page)).slack.length).toBe(2);
     posts = (await snapshot(page)).slack;
     expect(posts[1].message).toContain("Assigned to: <@U024BE7LH>");
+  });
+
+  test("a workspace linked to an Atrium channel leaves notes for Atrium on this computer", async ({ page }) => {
+    await openApp(page);
+    await openWorkspace(page);
+    // Atrium on this computer lists its workspaces and channels.
+    await setPairingCard(page, "atrium", JSON.stringify({ app: "atrium", format: 1, workspaces: [{ id: "atrium_ws", name: "Studio", channels: [{ id: "general", name: "general" }, { id: "design", name: "design" }] }] }));
+
+    await page.getByTestId("create-board").click();
+    await page.getByTestId("text-dialog-input").fill("Atrium Board");
+    await page.getByTestId("text-dialog-submit").click();
+    await page.getByTestId("nav-members").click();
+    await page.getByTestId("member-name-input").fill("Maya");
+    await page.getByTestId("add-member").click();
+
+    await page.getByTestId("nav-settings").click();
+    await page.getByTestId("atrium-channel-select").selectOption({ label: "Studio · #design" });
+    await page.getByTestId("save-settings").click();
+    await expect.poll(async () => (await snapshot(page)).settings.atrium).toEqual({ workspaceId: "atrium_ws", workspaceName: "Studio", channelId: "design", channelName: "design" });
+    const workspaceId = (await snapshot(page)).settings.workspaceId as string;
+    expect(workspaceId).toMatch(/^workspace_/);
+    // Limn's own card tells Atrium where this workspace lives and that it's linked.
+    await expect.poll(async () => JSON.parse((await snapshot(page)).pairing.cards.limn ?? "{}").vaults?.[0]?.atrium).toEqual({ workspace: "atrium_ws", channel: "design" });
+
+    await page.locator('[data-testid^="board-nav-"]').first().click();
+    await page.getByTestId("add-card-todo").click();
+    await page.getByTestId("text-dialog-input").fill("Homepage hero");
+    await page.getByTestId("text-dialog-submit").click();
+    await page.getByTestId("assignee-maya").check();
+    await page.getByTestId("save-card").click();
+
+    await expect.poll(async () => (await snapshot(page)).pairing.notes.length).toBe(1);
+    const { to, text } = (await snapshot(page)).pairing.notes[0];
+    const note = JSON.parse(text);
+    expect(to).toBe("atrium");
+    expect(note).toMatchObject({ from: "limn", vault: workspaceId, workspace: "atrium_ws", channel: "design", event: "assigned", people: [{ name: "Maya" }] });
+    // No Slack webhook here, so nothing went to Slack.
+    expect((await snapshot(page)).slack).toEqual([]);
   });
 
   test("board-level completion and moves to a tracked list notify Slack", async ({ page }) => {

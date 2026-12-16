@@ -1,0 +1,109 @@
+# Forme pairing
+
+Forme apps on the same computer find each other without any setup, so one can
+hand work to another. The first use: Limn card updates post to an Atrium
+channel through your own Atrium, as you, with the right people tagged. This
+file is the same in the Limn and Atrium repos; change both together.
+
+## Rules
+
+- **One computer only.** Apps never talk across computers. Atrium is the one
+  link between people; other apps reach teammates through your own Atrium.
+- **No keys, no message text.** Cards and notes hold names, ids and paths.
+  Atrium writes and signs every message itself.
+- **Each app writes only its own card** and only notes addressed to another
+  app. The receiving app deletes a note once it's handled.
+- **Opt in per Limn workspace.** A vault posts nothing until someone picks an
+  Atrium channel in that vault's Limn Settings. The choice is saved in the
+  vault, so it reaches everyone who shares it and never touches personal vaults.
+
+## Where
+
+`Forme/` in the system's app-data folder (what Tauri calls `data_dir`):
+
+- macOS: `~/Library/Application Support/Forme/`
+- Windows: `%APPDATA%\Forme\`
+- Linux: `~/.local/share/Forme/`
+
+```
+Forme/
+  apps/<app>.json          each app's card ("here I am"), rewritten whole
+  notes/<app>/<name>.json  notes for <app>, one file each
+```
+
+App names are lowercase letters (`limn`, `atrium`). Note names are
+`[A-Za-z0-9_-]{1,80}.json`, sortable by time (Limn uses
+`<ms>-<random>.json`), written to a dot-file first and renamed into place.
+Cards are at most 1 MB and notes 64 KB.
+
+## Limn's card (`apps/limn.json`)
+
+```json
+{
+  "app": "limn",
+  "format": 1,
+  "vaults": [
+    {
+      "id": "workspace_mbx2k9q1a7f3kd",
+      "name": "Studio",
+      "path": "/Users/evan/Google Drive/Studio",
+      "me": { "id": "member_abc", "name": "Evan" },
+      "atrium": { "workspace": "<Atrium workspace id>", "channel": "general" }
+    }
+  ]
+}
+```
+
+Every vault Limn has open on this computer. `id` is the vault's stable id
+(`workspaceId` in its `settings.json`; empty until it's linked). `me` is who
+you picked yourself to be in that vault (or null). `atrium` is the channel the
+vault's settings link it to (or null). Atrium reads `path` for live card
+previews and `me` to tell the team "in this vault I'm Evan" once.
+
+## Atrium's card (`apps/atrium.json`)
+
+```json
+{
+  "app": "atrium",
+  "format": 1,
+  "workspaces": [
+    { "id": "<workspace id>", "name": "Studio", "channels": [{ "id": "general", "name": "general" }] }
+  ]
+}
+```
+
+Limn's Settings lists these to pick a channel. Channels are known for
+workspaces opened on this computer.
+
+## A Limn note (`notes/atrium/<name>.json`)
+
+```json
+{
+  "format": 1,
+  "from": "limn",
+  "vault": "workspace_mbx2k9q1a7f3kd",
+  "workspace": "<Atrium workspace id>",
+  "channel": "general",
+  "event": "assigned",
+  "card": "card_mbx2k9q1a7f3kd",
+  "by": { "id": "member_abc", "name": "Evan" },
+  "people": [{ "id": "member_def", "name": "Maya" }],
+  "detail": "",
+  "at": 1765843200000
+}
+```
+
+`event` is `assigned` (people = the assignees), `completed`, `step` (detail =
+the step), `moved` (detail = the list) or `mention` (people = who was
+@mentioned, detail = the comment). `at` is milliseconds.
+
+Atrium posts a note only when: it's under a day old; its workspace is the one
+open (otherwise it waits, or is dropped if Atrium doesn't have that
+workspace); Limn's card lists the vault linked to exactly that workspace and
+channel; the channel exists; and the card file (`cards/<id>.md`) is in the
+vault. The text comes from the card file's title, not the note. The message
+carries `["via", "limn"]` and a `["p", person]` per tagged person.
+
+Tagging: a Limn member becomes an Atrium person through
+`["limn", vault, member]` on that person's own profile (their Atrium adds it
+from their Limn's card), or, failing that, one Atrium name that matches.

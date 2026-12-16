@@ -1012,3 +1012,31 @@ fn agents_guide_refreshes_forward_but_never_downgrades() {
     let newer = format!("Intro\n\n{}", managed_section("0.10.0"));
     assert_eq!(next_agents_content(Some(&newer), "0.9.8"), None);
 }
+
+#[test]
+fn pairing_card_and_notes_stay_in_the_forme_folder() {
+    use crate::pairing;
+    let root = std::env::temp_dir().join(format!("limn-pairing-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    struct Dir(std::path::PathBuf);
+    impl Dir {
+        fn path(&self) -> &std::path::Path {
+            &self.0
+        }
+    }
+    let dir = Dir(root);
+    assert_eq!(pairing::read_card(dir.path(), "atrium"), None);
+    pairing::write_card(dir.path(), "limn", "{\"app\":\"limn\"}").unwrap();
+    assert_eq!(pairing::read_card(dir.path(), "limn").as_deref(), Some("{\"app\":\"limn\"}"));
+    assert_eq!(pairing::read_card(dir.path(), "../limn"), None);
+    assert!(pairing::send_note(dir.path(), "../x", "{}").is_err());
+
+    let first = pairing::send_note(dir.path(), "atrium", "{\"n\":1}").unwrap();
+    let second = pairing::send_note(dir.path(), "atrium", "{\"n\":2}").unwrap();
+    assert!(first < second, "note names sort by time");
+    let notes = dir.path().join("notes").join("atrium");
+    assert_eq!(std::fs::read_to_string(notes.join(&first)).unwrap(), "{\"n\":1}");
+    // No half-written dot-files are left behind.
+    assert_eq!(std::fs::read_dir(&notes).unwrap().count(), 2);
+    let _ = std::fs::remove_dir_all(dir.path());
+}
