@@ -47,7 +47,7 @@ test.describe("smoke", () => {
     await openApp(page);
     await openWorkspace(page);
     // Atrium on this computer lists its workspaces and channels.
-    await setPairingCard(page, "atrium", JSON.stringify({ app: "atrium", format: 1, workspaces: [{ id: "atrium_ws", name: "Studio", channels: [{ id: "general", name: "general" }, { id: "design", name: "design" }] }] }));
+    await setPairingCard(page, "atrium", JSON.stringify({ app: "atrium", format: 1, workspaces: [{ id: "atrium_ws", name: "Studio", channels: [{ id: "general", name: "general" }, { id: "design", name: "design" }], email: "evan@studio.co" }] }));
 
     await page.getByTestId("create-board").click();
     await page.getByTestId("text-dialog-input").fill("Atrium Board");
@@ -55,6 +55,11 @@ test.describe("smoke", () => {
     await page.getByTestId("nav-members").click();
     await page.getByTestId("member-name-input").fill("Maya");
     await page.getByTestId("add-member").click();
+    await page.getByTestId("member-name-input").fill("Evan");
+    await page.getByTestId("add-member").click();
+    // Evan's email matches the Atrium sign-in on this computer, so Limn picks "who you are".
+    await page.locator('[data-testid$="-email"]').last().fill("Evan@Studio.co");
+    await expect.poll(async () => JSON.parse((await snapshot(page)).pairing.cards.limn ?? "{}").vaults?.[0]?.me).toMatchObject({ name: "Evan", email: "evan@studio.co" });
 
     await page.getByTestId("nav-settings").click();
     await page.getByTestId("atrium-channel-select").selectOption({ label: "Studio · #design" });
@@ -76,7 +81,7 @@ test.describe("smoke", () => {
     const { to, text } = (await snapshot(page)).pairing.notes[0];
     const note = JSON.parse(text);
     expect(to).toBe("atrium");
-    expect(note).toMatchObject({ from: "limn", vault: workspaceId, workspace: "atrium_ws", channel: "design", event: "assigned", people: [{ name: "Maya" }] });
+    expect(note).toMatchObject({ from: "limn", vault: workspaceId, workspace: "atrium_ws", channel: "design", event: "assigned", by: { name: "Evan", email: "evan@studio.co" }, people: [{ name: "Maya" }] });
     // No Slack webhook here, so nothing went to Slack.
     expect((await snapshot(page)).slack).toEqual([]);
   });

@@ -103,7 +103,7 @@
 
 .member-row {
   display: grid;
-  grid-template-columns: auto minmax(150px, 1fr) minmax(140px, 0.75fr) auto;
+  grid-template-columns: auto minmax(130px, 1fr) minmax(120px, 0.75fr) minmax(140px, 0.9fr) auto;
   gap: var(--space-4);
   align-items: center;
   min-width: 0;

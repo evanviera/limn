@@ -621,7 +621,8 @@ function normalizeMembers(value: unknown): Member[] {
       id: member.id,
       name: member.name,
       color: member.color,
-      slackHandle: typeof member.slackHandle === "string" ? member.slackHandle : undefined
+      slackHandle: typeof member.slackHandle === "string" ? member.slackHandle : undefined,
+      email: typeof member.email === "string" && member.email.trim() ? member.email.trim().slice(0, 254) : undefined
     }];
   });
 }

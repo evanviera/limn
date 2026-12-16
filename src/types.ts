@@ -103,6 +103,9 @@ export interface Member {
   name: string;
   color: string;
   slackHandle?: string;
+  /** Optional. Matches the member to their Atrium sign-in on this computer
+   *  ("who you are" is picked for them) and when Atrium tags people. */
+  email?: string;
 }
 
 export interface MembersFile {

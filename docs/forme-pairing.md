@@ -47,7 +47,7 @@ Cards are at most 1 MB and notes 64 KB.
       "id": "workspace_mbx2k9q1a7f3kd",
       "name": "Studio",
       "path": "/Users/evan/Google Drive/Studio",
-      "me": { "id": "member_abc", "name": "Evan" },
+      "me": { "id": "member_abc", "name": "Evan", "email": "evan@example.com" },
       "atrium": { "workspace": "<Atrium workspace id>", "channel": "general" }
     }
   ]
@@ -58,7 +58,8 @@ Every vault Limn has open on this computer. `id` is the vault's stable id
 (`workspaceId` in its `settings.json`; empty until it's linked). `me` is who
 you picked yourself to be in that vault (or null). `atrium` is the channel the
 vault's settings link it to (or null). Atrium reads `path` for live card
-previews and `me` to tell the team "in this vault I'm Evan" once.
+previews and `me` to tell the team "in this vault I'm Evan" once. A person may
+carry an optional `email` (the member's email in Limn's Members settings).
 
 ## Atrium's card (`apps/atrium.json`)
 
@@ -67,13 +68,24 @@ previews and `me` to tell the team "in this vault I'm Evan" once.
   "app": "atrium",
   "format": 1,
   "workspaces": [
-    { "id": "<workspace id>", "name": "Studio", "channels": [{ "id": "general", "name": "general" }] }
+    {
+      "id": "<workspace id>",
+      "name": "Studio",
+      "channels": [{ "id": "general", "name": "general" }],
+      "email": "evan@example.com"
+    }
   ]
 }
 ```
 
 Limn's Settings lists these to pick a channel. Channels are known for
-workspaces opened on this computer.
+workspaces opened on this computer. `email` is the address you signed in to
+that workspace with, present only once the relay has verified it.
+
+Sharing your Atrium sign-in with Limn: when you haven't picked who you are in
+a vault, Limn picks the member whose `email` matches your Atrium email (the
+linked workspace's email first, else the one email all your workspaces share).
+It never overrides a choice you made. Limn has no sign-in of its own.
 
 ## A Limn note (`notes/atrium/<name>.json`)
 
@@ -86,8 +98,8 @@ workspaces opened on this computer.
   "channel": "general",
   "event": "assigned",
   "card": "card_mbx2k9q1a7f3kd",
-  "by": { "id": "member_abc", "name": "Evan" },
-  "people": [{ "id": "member_def", "name": "Maya" }],
+  "by": { "id": "member_abc", "name": "Evan", "email": "evan@example.com" },
+  "people": [{ "id": "member_def", "name": "Maya", "email": "maya@example.com" }],
   "detail": "",
   "at": 1765843200000
 }
@@ -104,6 +116,7 @@ channel; the channel exists; and the card file (`cards/<id>.md`) is in the
 vault. The text comes from the card file's title, not the note. The message
 carries `["via", "limn"]` and a `["p", person]` per tagged person.
 
-Tagging: a Limn member becomes an Atrium person through
-`["limn", vault, member]` on that person's own profile (their Atrium adds it
-from their Limn's card), or, failing that, one Atrium name that matches.
+Tagging, in order: a Limn member's `email` matches exactly one person's
+signed-in (relay-verified) Atrium email; or `["limn", vault, member]` on that
+person's own profile (their Atrium adds it from their Limn's card); or,
+failing that, one Atrium name that matches.

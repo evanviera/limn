@@ -14,6 +14,16 @@ export interface AtriumWorkspace {
   id: string;
   name: string;
   channels: { id: string; name: string }[];
+  /** The verified email you signed in to this workspace with, if any. */
+  email?: string;
+}
+
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{1,63}$/;
+
+/** Lowercased, trimmed email, or "" when it isn't one. */
+export function cleanEmail(value: unknown): string {
+  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return email.length <= 254 && EMAIL.test(email) ? email : "";
 }
 
 /** Atrium's card: its workspaces and channels. [] when Atrium hasn't run here. */
@@ -26,18 +36,40 @@ export function parseAtriumCard(text: string | null): AtriumWorkspace[] {
       const w = raw as Partial<AtriumWorkspace> | null;
       if (!w || typeof w.id !== "string" || typeof w.name !== "string") return [];
       const channels = Array.isArray(w.channels) ? w.channels.filter((c) => c && typeof c.id === "string" && typeof c.name === "string") : [];
-      return [{ id: w.id, name: w.name, channels }];
+      const email = cleanEmail(w.email);
+      return [email ? { id: w.id, name: w.name, channels, email } : { id: w.id, name: w.name, channels }];
     });
   } catch {
     return [];
   }
 }
 
+function person(m: Member): { id: string; name: string; email?: string } {
+  const email = cleanEmail(m.email);
+  return email ? { id: m.id, name: m.name, email } : { id: m.id, name: m.name };
+}
+
+/** Your Atrium sign-in email for this vault: the linked workspace's, else the
+ *  one email all of Atrium's workspaces on this computer share. */
+export function atriumEmailFor(settings: WorkspaceSettings | null, workspaces: AtriumWorkspace[]): string {
+  const linked = settings?.atrium ? workspaces.find((w) => w.id === settings.atrium?.workspaceId)?.email : "";
+  if (linked) return linked;
+  const all = [...new Set(workspaces.map((w) => w.email).filter((e): e is string => !!e))];
+  return all.length === 1 ? all[0] : "";
+}
+
+/** The one member whose email is your Atrium email, or null. */
+export function memberForEmail(members: Member[], email: string): Member | null {
+  if (!email) return null;
+  const hits = members.filter((m) => cleanEmail(m.email) === email);
+  return hits.length === 1 ? hits[0] : null;
+}
+
 export interface LimnVaultEntry {
   id: string;
   name: string;
   path: string;
-  me: { id: string; name: string } | null;
+  me: { id: string; name: string; email?: string } | null;
   atrium: { workspace: string; channel: string } | null;
 }
 
@@ -47,7 +79,7 @@ export function vaultEntry(path: string, settings: WorkspaceSettings, name: stri
     id: settings.workspaceId ?? "",
     name,
     path,
-    me: me ? { id: me.id, name: me.name } : null,
+    me: me ? person(me) : null,
     atrium: linked ? { workspace: linked.workspaceId, channel: linked.channelId } : null
   };
 }
@@ -77,8 +109,6 @@ const TOGGLE: Record<AtriumEvent, SlackNotificationKey | null> = {
   moved: null,
   mention: "commentMentioned"
 };
-
-const person = (m: Member) => ({ id: m.id, name: m.name });
 
 /** The note to leave for Atrium, or null when this workspace doesn't post
  *  there (not linked, or that kind of update is switched off). */

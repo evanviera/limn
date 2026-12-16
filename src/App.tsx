@@ -263,7 +263,7 @@ export default function App() {
   // shown on the Filter nav item.
   const dueReminders = dueReminderCount(cards, activeMember?.id ?? "");
   // Card updates for Atrium, through Atrium on this computer (docs/forme-pairing.md).
-  const noteAtrium = useAtriumPairing(workspacePath, settings, activeMember, openWorkspaces.map((workspace) => workspace.path), members);
+  const noteAtrium = useAtriumPairing(workspacePath, settings, activeMember, openWorkspaces.map((workspace) => workspace.path), members, (memberId) => selectActiveMember(memberId));
   const archivedCardCount = cards.filter((card) => card.archived).length;
   const [calendarMode, setCalendarMode] = useState(readCalendarMode);
   function selectCalendarTab(tab: CalendarTab) {
