@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { emitDeepLink, openApp, openWorkspace, setPairingCard, setUpdaterMode, snapshot } from "./harness";
+import { emitDeepLink, leavePairingNote, openApp, openWorkspace, queueWorkspacePick, setPairingCard, setUpdaterMode, snapshot } from "./harness";
 
 test.describe("smoke", () => {
   test("Slack notifications tag assigned member handles", async ({ page }) => {
@@ -41,6 +41,70 @@ test.describe("smoke", () => {
     await expect.poll(async () => (await snapshot(page)).slack.length).toBe(2);
     posts = (await snapshot(page)).slack;
     expect(posts[1].message).toContain("Assigned to: <@U024BE7LH>");
+  });
+
+  test("a review note sent from Cerno becomes a card with its frame, and opens from the toast", async ({ page }) => {
+    await openApp(page);
+    await openWorkspace(page);
+    for (const name of ["Edit", "Comp"]) {
+      await page.getByTestId("create-board").click();
+      await page.getByTestId("text-dialog-input").fill(name);
+      await page.getByTestId("text-dialog-submit").click();
+      await expect.poll(async () => (await snapshot(page)).boards.length).toBe(name === "Edit" ? 1 : 2);
+    }
+    // Limn's card offers this workspace's boards to Cerno.
+    const vault = async () => JSON.parse((await snapshot(page)).pairing.cards.limn ?? "{}").vaults?.[0] as { path: string; boards: { id: string; name: string }[] };
+    await expect.poll(async () => (await vault())?.boards?.map((board) => board.name)).toEqual(["Edit", "Comp"]);
+    const { path, boards } = await vault();
+
+    const note = {
+      format: 1, from: "cerno", event: "card", vault: "", path, board: boards[1].id,
+      title: "sh010 v003, frame 113: Lift the shadows", text: "Lift the shadows\nand hold the highlight.",
+      image: "1766200000000-k3j2h1g0.png",
+      link: "cerno://open/project_3f9c0a7e12b45d68/3f9c0a7e12b45d68?frame=112",
+      by: { name: "Evan" }, at: Date.now()
+    };
+    await leavePairingNote(page, "1766200000000-k3j2h1g0.json", note, note.image);
+    await expect(page.getByTestId("archive-toast")).toContainText("Card from Cerno added to Comp / To Do.");
+    const after = await snapshot(page);
+    expect(after.pairing.inbox).toEqual({});
+    expect(after.pairing.pictures).toEqual([]);
+    expect(after.cards).toHaveLength(1);
+    expect(after.cards[0].file_name).toBe("card_1766200000000k3j2h1g0.md");
+    expect(after.cards[0].content).toContain(`boardId: ${JSON.stringify(boards[1].id)}`);
+    expect(after.cards[0].content).toContain("[Open in Cerno](https://forme.md/open/cerno/project_3f9c0a7e12b45d68/3f9c0a7e12b45d68?frame=112)");
+    expect(after.cards[0].content).toContain("sh010 v003, frame 113.png");
+
+    // The same note again (say Limn quit before clearing it) doesn't make a second card.
+    await leavePairingNote(page, "1766200000000-k3j2h1g0.json", note);
+    await expect.poll(async () => (await snapshot(page)).pairing.inbox, { timeout: 8_000 }).toEqual({});
+    expect((await snapshot(page)).cards).toHaveLength(1);
+
+    await page.getByTestId("archive-toast-action").click();
+    await expect(page.getByTestId("card-view-note-link-card_1766200000000k3j2h1g0-0")).toHaveText("Open in Cerno");
+  });
+
+  test("a card from Cerno goes into another open workspace, and waits for one that isn't open", async ({ page }) => {
+    await openApp(page);
+    await openWorkspace(page);
+    await page.getByTestId("create-board").click();
+    await page.getByTestId("text-dialog-input").fill("Film");
+    await page.getByTestId("text-dialog-submit").click();
+    const first = async () => JSON.parse((await snapshot(page)).pairing.cards.limn ?? "{}").vaults?.[0] as { path: string; boards: { id: string }[] };
+    await expect.poll(async () => (await first())?.boards?.length).toBe(1);
+    const { path, boards } = await first();
+    await queueWorkspacePick(page, "/tmp/second-vault");
+    await page.getByTestId("workspace-tab-add").click();
+    await expect.poll(async () => JSON.parse((await snapshot(page)).pairing.cards.limn ?? "{}").vaults?.length).toBe(2);
+
+    const note = { format: 1, from: "cerno", event: "card", vault: "", board: boards[0].id, title: "sh020 v001, frame 5: Trim the head", text: "Trim the head", at: Date.now() };
+    await leavePairingNote(page, "1766200000001-a.json", { ...note, path: "/tmp/not-open" });
+    await leavePairingNote(page, "1766200000002-b.json", { ...note, path });
+    await expect(page.getByTestId("archive-toast")).toContainText("Card from Cerno added to Film / To Do.");
+    expect(Object.keys((await snapshot(page)).pairing.inbox)).toEqual(["1766200000001-a.json"]);
+    // Open switches to the workspace the card is in.
+    await page.getByTestId("archive-toast-action").click();
+    await expect(page.getByText("sh020 v001, frame 5: Trim the head").first()).toBeVisible();
   });
 
   test("a workspace linked to an Atrium channel leaves notes for Atrium on this computer", async ({ page }) => {

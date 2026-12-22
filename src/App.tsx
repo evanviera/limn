@@ -77,7 +77,7 @@ import { CardEditor } from "./components/CardEditor";
 import { ConflictReview } from "./components/ConflictReview";
 import type { ConflictChoice } from "./components/ConflictReview";
 import { buildConflicts } from "./lib/conflicts";
-import { parseCardDeepLink } from "./lib/deepLink";
+import { cardDeepLink, parseCardDeepLink } from "./lib/deepLink";
 import { buildRecurringSuccessor, localToday, recurrenceValidation, repeatsAgain } from "./lib/recurrence.js";
 import type { ResolveEntity, ReviewConflict, WorkspaceEntities } from "./lib/conflicts";
 import { FilterView } from "./components/FilterView";
@@ -118,6 +118,7 @@ import {
 } from "./lib/inbox";
 import { listNameTriggersMoveNotification } from "./lib/notifications";
 import { useAtriumPairing } from "./lib/useAtriumPairing.js";
+import { useCernoNotes } from "./lib/useCernoNotes.js";
 import { compareBoardsByOrder, compareCardsByOrder, nextOrderForList, placeInList } from "./lib/ordering";
 import { commentExcerpt, escapeSlack, mentionedMembers, slackCardMessage, SLACK_TEST_MESSAGE } from "./lib/slack.js";
 import { clampListWidth, countLabel, errorText, initials, readStoredListWidth, readStoredListWidthMode, readStoredThemeMode, sameJson, selectActiveBoardId, slackTag, upsertById, workspaceBaseName } from "./lib/format";
@@ -263,7 +264,7 @@ export default function App() {
   // shown on the Filter nav item.
   const dueReminders = dueReminderCount(cards, activeMember?.id ?? "");
   // Card updates for Atrium, through Atrium on this computer (docs/forme-pairing.md).
-  const noteAtrium = useAtriumPairing(workspacePath, settings, activeMember, openWorkspaces.map((workspace) => workspace.path), members, (memberId) => selectActiveMember(memberId));
+  const noteAtrium = useAtriumPairing(workspacePath, settings, activeMember, openWorkspaces.map((workspace) => workspace.path), members, boards, (memberId) => selectActiveMember(memberId));
   const archivedCardCount = cards.filter((card) => card.archived).length;
   const [calendarMode, setCalendarMode] = useState(readCalendarMode);
   function selectCalendarTab(tab: CalendarTab) {
@@ -316,6 +317,22 @@ export default function App() {
       setSelectedCardMode("edit");
       setSelectedCardId(card.id);
     }
+  });
+  // Cards made from review notes in Cerno on this computer (docs/forme-pairing.md).
+  useCernoNotes({
+    workspacePath, boards, cards, persistCard, onError: setError,
+    ready: !isLoading && !opening && cardsLoading === null,
+    openPaths: openWorkspaces.map((workspace) => workspace.path),
+    onCards: (made) => setArchiveToast(made.length === 1
+      ? {
+          message: `Card from Cerno added to ${made[0].where}.`,
+          actionLabel: "Open",
+          onAction: () => {
+            setArchiveToast(null);
+            void handleDeepLink(cardDeepLink(made[0].cardId));
+          }
+        }
+      : { message: `${made.length} cards from Cerno added.` })
   });
   const cardMoveRequest = cards.find((card) => card.id === cardBoardMoves.requestCardId) ?? null;
   // Lets the once-subscribed deep-link listener read the active workspace path

@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.2.0",
+    items: [
+      "Cards from Cerno: click “Limn card” on a review note and pick a board. The card appears in that board’s first list with the frame attached, your drawing on it, and a link that opens the shot in Cerno.",
+      "It works with any workspace you have open here, and there’s nothing to set up. Needs Cerno 0.4 on the same computer."
+    ]
+  },
+  {
     version: "1.1.0",
     items: [
       "Card updates in Atrium: in Settings, pick an Atrium channel for this workspace. When someone assigns, completes or moves a card, checks off a step or @mentions a teammate, it posts there through their own Atrium, with the right people tagged.",

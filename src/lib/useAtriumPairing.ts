@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { Card, Member, WorkspaceSettings } from "../types";
+import type { Board, Card, Member, WorkspaceSettings } from "../types";
 import { hasDesktopShell } from "../ipc.js";
 import { readPairingCard, sendPairingNote, writePairingCard } from "../storage.js";
 import { atriumEmailFor, atriumNote, limnCardText, memberForEmail, parseAtriumCard, vaultEntry, type AtriumEvent } from "./atrium.js";
@@ -23,6 +23,7 @@ export function useAtriumPairing(
   activeMember: Member | null,
   openPaths: string[],
   members: Member[],
+  boards: Board[],
   onPickMember?: (memberId: string) => void
 ) {
   const settingsRef = useRef(settings);
@@ -31,6 +32,9 @@ export function useAtriumPairing(
   meRef.current = activeMember;
   const membersRef = useRef(members);
   membersRef.current = members;
+  const boardsRef = useRef(boards);
+  boardsRef.current = boards;
+  const boardsKey = boards.map((board) => `${board.id} ${board.name}`).join("\n");
   const openKey = openPaths.join("\n");
 
   useEffect(() => {
@@ -42,12 +46,12 @@ export function useAtriumPairing(
       const prev = await readPairingCard("limn");
       if (!live) return;
       const name = settings.workspaceName || workspaceBaseName(workspacePath);
-      await writePairingCard(limnCardText(prev, vaultEntry(workspacePath, settings, name, activeMember), openKey ? openKey.split("\n") : []));
+      await writePairingCard(limnCardText(prev, vaultEntry(workspacePath, settings, name, activeMember, boardsRef.current), openKey ? openKey.split("\n") : []));
     })().catch((reason) => console.warn("Forme pairing card", reason));
     return () => {
       live = false;
     };
-  }, [workspacePath, settings, activeMember?.id, activeMember?.name, activeMember?.email, openKey]);
+  }, [workspacePath, settings, activeMember?.id, activeMember?.name, activeMember?.email, openKey, boardsKey]);
 
   const pickRef = useRef(onPickMember);
   pickRef.current = onPickMember;

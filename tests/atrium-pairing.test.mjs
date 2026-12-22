@@ -33,8 +33,8 @@ assert.notEqual(atriumNote(off, "moved", "card_1", ada, [], "Done"), null);
 const first = limnCardText(null, vaultEntry("/Drive/Studio", linked, "Studio", ada), ["/Drive/Studio", "/Me/Personal"]);
 const card = JSON.parse(limnCardText(first, vaultEntry("/Me/Personal", base, "Personal", null), ["/Drive/Studio", "/Me/Personal"]));
 assert.deepEqual(card.vaults, [
-  { id: "workspace_abc", name: "Studio", path: "/Drive/Studio", me: ada, atrium: { workspace: "w1", channel: "design" } },
-  { id: "", name: "Personal", path: "/Me/Personal", me: null, atrium: null }
+  { id: "workspace_abc", name: "Studio", path: "/Drive/Studio", me: ada, atrium: { workspace: "w1", channel: "design" }, boards: [] },
+  { id: "", name: "Personal", path: "/Me/Personal", me: null, atrium: null, boards: [] }
 ]);
 assert.deepEqual(JSON.parse(limnCardText(JSON.stringify(card), vaultEntry("/Me/Personal", base, "Personal", null), ["/Me/Personal"])).vaults.map((v) => v.path), ["/Me/Personal"], "closed workspaces drop off");
 
