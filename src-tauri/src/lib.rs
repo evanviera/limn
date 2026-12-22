@@ -660,6 +660,34 @@ fn send_pairing_note(app: AppHandle, to: String, text: String) -> Result<String,
     pairing::send_note(&pairing_dir(&app)?, &to, &text)
 }
 
+// Notes other Forme apps left for Limn (Cerno: make a card), as [name, text].
+#[tauri::command]
+fn pairing_notes(app: AppHandle) -> Result<Vec<(String, String)>, String> {
+    Ok(pairing::read_notes(&pairing_dir(&app)?, "limn"))
+}
+
+#[tauri::command]
+fn pairing_note_done(app: AppHandle, name: String, picture: Option<String>) -> Result<(), String> {
+    pairing::note_done(&pairing_dir(&app)?, "limn", &name, picture.as_deref())
+}
+
+// Copy the picture a note points to into the workspace as a card attachment.
+// None when the picture is gone, so the card can still be made without it.
+#[tauri::command]
+fn attach_pairing_picture(
+    app: AppHandle,
+    path: String,
+    card_id: String,
+    stored_name: String,
+    picture: String,
+) -> Result<Option<u64>, String> {
+    let Some(source) = pairing::picture(&pairing_dir(&app)?, &picture) else {
+        return Ok(None);
+    };
+    let source = source.to_string_lossy().into_owned();
+    attachments::add_attachment(path, card_id, stored_name, source).map(Some)
+}
+
 #[tauri::command]
 async fn post_slack(webhook_url: String, message: String) -> Result<(), String> {
     let client = reqwest::Client::new();
@@ -801,6 +829,9 @@ pub fn run() {
             pairing_card,
             write_pairing_card,
             send_pairing_note,
+            pairing_notes,
+            pairing_note_done,
+            attach_pairing_picture,
             open_external,
             open_workspace_folder,
             export_calendar,

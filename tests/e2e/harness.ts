@@ -26,7 +26,7 @@ export interface HarnessSnapshot {
   externalLinks: string[];
   loadWorkspaceCount: number;
   slack: Array<{ webhookUrl: string; message: string }>;
-  pairing: { cards: Record<string, string>; notes: Array<{ to: string; text: string }> };
+  pairing: { cards: Record<string, string>; notes: Array<{ to: string; text: string }>; inbox: Record<string, string>; pictures: string[] };
   updater: {
     mode: "none" | "available" | "install-fail";
     installed: boolean;
@@ -134,6 +134,15 @@ export async function setPairingCard(page: Page, name: string, text: string): Pr
       detail: { type: "setPairingCard", name: n, text: t }
     }));
   }, { name, text });
+}
+
+/** Stand in for another Forme app (Cerno) leaving a note, and its picture, for Limn. */
+export async function leavePairingNote(page: Page, name: string, note: object, picture?: string): Promise<void> {
+  await page.evaluate(({ name: n, text, picture: p }) => {
+    document.dispatchEvent(new CustomEvent("limn-e2e-command", {
+      detail: { type: "leavePairingNote", name: n, text, picture: p }
+    }));
+  }, { name, text: JSON.stringify(note), picture });
 }
 
 /** Stand in for choosing a native menu item, e.g. "show-whats-new". */

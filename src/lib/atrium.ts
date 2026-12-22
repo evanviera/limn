@@ -1,4 +1,4 @@
-import type { AtriumLink, Member, WorkspaceSettings } from "../types";
+import type { AtriumLink, Board, Member, WorkspaceSettings } from "../types";
 import type { SlackNotificationKey } from "./constants";
 
 // Forme pairing with Atrium (docs/forme-pairing.md). Limn on this computer
@@ -71,16 +71,19 @@ export interface LimnVaultEntry {
   path: string;
   me: { id: string; name: string; email?: string } | null;
   atrium: { workspace: string; channel: string } | null;
+  /** This vault's boards, so another app (Cerno) can offer one to put a card on. */
+  boards?: { id: string; name: string }[];
 }
 
-export function vaultEntry(path: string, settings: WorkspaceSettings, name: string, me: Member | null): LimnVaultEntry {
+export function vaultEntry(path: string, settings: WorkspaceSettings, name: string, me: Member | null, boards: Board[] = []): LimnVaultEntry {
   const linked = settings.atrium && settings.workspaceId ? settings.atrium : null;
   return {
     id: settings.workspaceId ?? "",
     name,
     path,
     me: me ? person(me) : null,
-    atrium: linked ? { workspace: linked.workspaceId, channel: linked.channelId } : null
+    atrium: linked ? { workspace: linked.workspaceId, channel: linked.channelId } : null,
+    boards: boards.map((board) => ({ id: board.id, name: board.name }))
   };
 }
 

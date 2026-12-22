@@ -24,6 +24,8 @@ export default defineConfig({
   outputDir: "./test-results",
   use: {
     baseURL,
+    // Set PW_CHROMIUM to use a browser that's already installed.
+    launchOptions: { executablePath: process.env.PW_CHROMIUM || undefined },
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure"

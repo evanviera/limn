@@ -413,6 +413,22 @@ export async function sendPairingNote(to: string, text: string): Promise<void> {
   await invoke("send_pairing_note", { to, text });
 }
 
+// Notes other Forme apps left for Limn, oldest first.
+export async function readPairingNotes(): Promise<Array<[name: string, text: string]>> {
+  return invoke<Array<[string, string]>>("pairing_notes");
+}
+
+// A note is handled: remove it, and the picture it pointed to.
+export async function finishPairingNote(name: string, picture?: string): Promise<void> {
+  await invoke("pairing_note_done", { name, picture: picture ?? null });
+}
+
+// Copy a note's picture into the workspace as a card attachment. Returns its
+// size, or null when the picture isn't there any more.
+export async function attachPairingPicture(path: string, cardId: string, storedName: string, picture: string): Promise<number | null> {
+  return invoke<number | null>("attach_pairing_picture", { path, cardId, storedName, picture });
+}
+
 export function parseWorkspace(files: WorkspaceFiles): WorkspaceData {
   const diagnostics = [...(files.warnings ?? [])];
   const settingsResult = safeJson<Partial<WorkspaceSettings> & { slackNotifications?: unknown }>(files.settings, createDefaultSettings("Limn Workspace"));

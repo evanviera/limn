@@ -1040,3 +1040,40 @@ fn pairing_card_and_notes_stay_in_the_forme_folder() {
     assert_eq!(std::fs::read_dir(&notes).unwrap().count(), 2);
     let _ = std::fs::remove_dir_all(dir.path());
 }
+
+#[test]
+fn notes_for_limn_are_read_and_cleared_with_their_picture() {
+    use crate::pairing;
+    let dir = std::env::temp_dir().join(format!("limn-inbox-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(pairing::read_notes(&dir, "limn").is_empty());
+
+    let notes = dir.join("notes").join("limn");
+    let files = dir.join("files");
+    std::fs::create_dir_all(&notes).unwrap();
+    std::fs::create_dir_all(&files).unwrap();
+    std::fs::write(notes.join("2-b.json"), "{\"n\":2}").unwrap();
+    std::fs::write(notes.join("1-a.json"), "{\"n\":1}").unwrap();
+    // Half-written, oddly named and oversized files are never read.
+    std::fs::write(notes.join(".3-c.json.tmp"), "{").unwrap();
+    std::fs::write(notes.join("not a note.json"), "{}").unwrap();
+    std::fs::write(notes.join("9-big.json"), "x".repeat(65 * 1024)).unwrap();
+    let read = pairing::read_notes(&dir, "limn");
+    assert_eq!(read, [("1-a.json".to_string(), "{\"n\":1}".to_string()), ("2-b.json".to_string(), "{\"n\":2}".to_string())]);
+
+    std::fs::write(files.join("1-a.png"), b"png").unwrap();
+    std::fs::write(dir.join("keep.png"), b"png").unwrap();
+    assert_eq!(pairing::picture(&dir, "1-a.png"), Some(files.join("1-a.png")));
+    for odd in ["../keep.png", "1-a.json", "", ".png", "missing.png", "/etc/hosts"] {
+        assert_eq!(pairing::picture(&dir, odd), None, "{odd}");
+    }
+
+    assert!(pairing::note_done(&dir, "limn", "../../keep.png", None).is_err());
+    pairing::note_done(&dir, "limn", "2-b.json", Some("../keep.png")).unwrap();
+    pairing::note_done(&dir, "limn", "1-a.json", Some("1-a.png")).unwrap();
+    pairing::note_done(&dir, "limn", "1-a.json", Some("1-a.png")).unwrap();
+    assert!(pairing::read_notes(&dir, "limn").is_empty());
+    assert!(!files.join("1-a.png").exists());
+    assert!(dir.join("keep.png").exists(), "only pictures in files/ are removed");
+    let _ = std::fs::remove_dir_all(&dir);
+}

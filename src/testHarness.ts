@@ -29,8 +29,9 @@ interface HarnessSnapshot {
   externalLinks: string[];
   loadWorkspaceCount: number;
   slack: Array<{ webhookUrl: string; message: string }>;
-  // Forme pairing: app cards and the notes Limn left for other apps.
-  pairing: { cards: Record<string, string>; notes: Array<{ to: string; text: string }> };
+  // Forme pairing: app cards, the notes Limn left for other apps, and the notes
+  // (by file name) and pictures other apps left for Limn.
+  pairing: { cards: Record<string, string>; notes: Array<{ to: string; text: string }>; inbox: Record<string, string>; pictures: string[] };
   updater: {
     mode: UpdaterMode;
     installed: boolean;
@@ -117,7 +118,7 @@ const workspacePickQueue: string[] = [];
 const listeners = new Map<string, Set<Handler<any>>>();
 const externalLinks: string[] = [];
 const slack: Array<{ webhookUrl: string; message: string }> = [];
-const pairing: HarnessSnapshot["pairing"] = { cards: {}, notes: [] };
+const pairing: HarnessSnapshot["pairing"] = { cards: {}, notes: [], inbox: {}, pictures: [] };
 const promptQueue: Array<string | null> = [];
 const confirmQueue: boolean[] = [];
 const attachmentPickQueue: string[][] = [];
@@ -196,7 +197,7 @@ function snapshot(): HarnessSnapshot {
     externalLinks: [...externalLinks],
     loadWorkspaceCount: store.loadWorkspaceCount,
     slack: [...slack],
-    pairing: { cards: { ...pairing.cards }, notes: [...pairing.notes] },
+    pairing: { cards: { ...pairing.cards }, notes: [...pairing.notes], inbox: { ...pairing.inbox }, pictures: [...pairing.pictures] },
     updater: { ...updater }
   };
 }
@@ -602,6 +603,18 @@ window.__LIMN_TEST_IPC__ = {
       case "send_pairing_note":
         pairing.notes.push({ to: String(args?.to), text: String(args?.text) });
         return `${pairing.notes.length}.json` as T;
+      case "pairing_notes":
+        return Object.entries(pairing.inbox).sort() as T;
+      case "pairing_note_done":
+        delete pairing.inbox[String(args?.name)];
+        pairing.pictures = pairing.pictures.filter((name) => name !== args?.picture);
+        return undefined as T;
+      case "attach_pairing_picture": {
+        const store = useWorkspace(args);
+        if (!pairing.pictures.includes(String(args?.picture))) return null as T;
+        store.attachments.set(`${String(args?.cardId)}/${String(args?.storedName)}`, 2048);
+        return 2048 as T;
+      }
       case "open_external":
         if (typeof args?.url !== "string") {
           throw new Error("Missing external URL");
@@ -710,6 +723,7 @@ function applyCommand(
     | { type: "setUpdaterMode"; mode: UpdaterMode }
     | { type: "resetSlack" }
     | { type: "setPairingCard"; name: string; text: string }
+    | { type: "leavePairingNote"; name: string; text: string; picture?: string }
     | { type: "emitDeepLink"; url: string }
     | { type: "emitMenuCommand"; command: string }
 ) {
@@ -756,6 +770,11 @@ function applyCommand(
     case "setPairingCard":
       // Stand in for another Forme app (Atrium) writing its card on this computer.
       pairing.cards[detail.name] = detail.text;
+      break;
+    case "leavePairingNote":
+      // Stand in for Cerno leaving a note (and its picture) for Limn.
+      if (detail.picture) pairing.pictures.push(detail.picture);
+      pairing.inbox[detail.name] = detail.text;
       break;
     case "emitDeepLink":
       // Stand in for the OS handing the app a limn://card/<id> link.
