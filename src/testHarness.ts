@@ -341,9 +341,38 @@ function attachmentPreview(storedName: string): ArrayBuffer {
   return new TextEncoder().encode(svg).buffer;
 }
 
+// Folders are workspaces unless they're under /new/, right above the default
+// one, or inside it; "gone" ones aren't on this computer.
+const setUpPaths = new Set<string>();
+const recentMenu: string[] = [];
+const isWorkspace = (path: string) =>
+  setUpPaths.has(path) || (!path.startsWith("/new/") && path !== "/mock" && !path.startsWith(`${DEFAULT_WORKSPACE_PATH}/`));
+const isGone = (path: string) => path.includes("gone");
+const folderProject = (path: string) => ({ path, name: stores.get(path)?.settings.workspaceName ?? workspaceBaseName(path), id: "", by: "" });
+
 window.__LIMN_TEST_IPC__ = {
   async invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
     switch (command) {
+      case "check_folder": {
+        const path = String(args?.path);
+        const state = isGone(path) ? "missing" : isWorkspace(path) ? "ready" : "new";
+        return {
+          state,
+          project: folderProject(path),
+          inside: state === "new" && path.startsWith(`${DEFAULT_WORKSPACE_PATH}/`) ? folderProject(DEFAULT_WORKSPACE_PATH) : null,
+          below: state === "new" && path === "/mock" ? [folderProject(DEFAULT_WORKSPACE_PATH)] : [],
+          others: []
+        } as T;
+      }
+      case "recent_workspaces":
+        return (args?.paths as string[]).map((path) => (isGone(path) ? null : folderProject(path))) as T;
+      case "set_up_workspace":
+        setUpPaths.add(String(args?.path));
+        storeFor(String(args?.path)).settings.workspaceName = String(args?.name);
+        return undefined as T;
+      case "set_recent_menu":
+        recentMenu.splice(0, recentMenu.length, ...(args?.names as string[]));
+        return undefined as T;
       case "pick_workspace_folder":
         return (workspacePickQueue.shift() ?? DEFAULT_WORKSPACE_PATH) as T;
       case "get_open_workspaces":
@@ -676,6 +705,7 @@ window.__LIMN_TEST_UPDATER__ = {
 
 window.__LIMN_E2E__ = {
   snapshot,
+  recentMenu: () => [...recentMenu],
   externalEditBoard(fileName: string, board: Board) {
     active().boards.set(fileName, `${JSON.stringify(board, null, 2)}\n`);
     emitChanged([`boards/${fileName}`]);
@@ -812,6 +842,7 @@ declare global {
   interface Window {
     __LIMN_E2E__?: {
       snapshot(): HarnessSnapshot;
+      recentMenu(): string[];
       externalEditBoard(fileName: string, board: Board): void;
       externalEditCard(fileName: string, content: string, silent?: boolean): void;
       corruptCard(fileName: string): void;

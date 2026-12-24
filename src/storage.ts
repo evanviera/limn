@@ -1,3 +1,4 @@
+import type { FolderCheck, FolderProject } from "./lib/folders";
 import { invoke } from "./ipc.js";
 import { EMPTY_FILTER } from "./lib/filter.js";
 import { uniqueBoards } from "./lib/boardFiles.js";
@@ -65,6 +66,26 @@ export interface WorkspaceFileUpdate {
   fileName: string;
   card: Card | null;
   deleted: boolean;
+}
+
+/** Is this folder a workspace, or is one right above or below it? Writes nothing. */
+export async function checkFolder(path: string): Promise<FolderCheck> {
+  return invoke<FolderCheck>("check_folder", { path });
+}
+
+/** The workspace at each path, null where the folder isn't on this computer. */
+export async function recentWorkspaces(paths: string[]): Promise<Array<FolderProject | null>> {
+  return invoke<Array<FolderProject | null>>("recent_workspaces", { paths });
+}
+
+/** Make a folder a workspace, with a name for the team. */
+export async function setUpWorkspace(path: string, name: string): Promise<void> {
+  await invoke("set_up_workspace", { path, name });
+}
+
+/** Show these names in File › Open Recent. */
+export async function setRecentMenu(names: string[]): Promise<void> {
+  await invoke("set_recent_menu", { names });
 }
 
 export async function pickWorkspaceFolder(): Promise<string | null> {

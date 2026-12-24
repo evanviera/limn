@@ -234,3 +234,73 @@ for (const command of ["load_workspace", "read_workspace_files"] as const) {
     expect(saved.cards).toHaveLength(0);
   });
 }
+
+// Folders are workspaces in the harness unless they're under /new/, right above
+// the default workspace, or inside it; "gone" ones aren't on this computer.
+test.describe("which folder is a workspace", () => {
+  const recentMenu = (page: Page) => page.evaluate(() => window.__LIMN_E2E__!.recentMenu());
+  const menuCommand = (page: Page, command: string) =>
+    page.evaluate((next) => {
+      document.dispatchEvent(new CustomEvent("limn-e2e-command", { detail: { type: "emitMenuCommand", command: next } }));
+    }, command);
+
+  test("a new folder asks first, and becomes a workspace with a name", async ({ page }) => {
+    await openApp(page);
+    await queueWorkspacePick(page, "/new/Notes");
+    await page.getByTestId("welcome-open-workspace").click();
+    const sheet = page.getByTestId("setup-sheet");
+    await expect(sheet).toContainText("This folder isn't a Limn workspace yet");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    expect((await snapshot(page)).openWorkspaces.paths).toEqual([]);
+
+    await queueWorkspacePick(page, "/new/Notes");
+    await page.getByTestId("welcome-open-workspace").click();
+    await page.getByTestId("folder-name").fill("Two Embers");
+    await page.getByTestId("set-up").click();
+    await expect(page.getByTestId("workspace-tab-/new/Notes")).toContainText("Two Embers");
+    await expect.poll(() => recentMenu(page)).toEqual(["Two Embers"]);
+  });
+
+  test("the team's workspace is offered from the folder above it and from one inside it", async ({ page }) => {
+    await openApp(page);
+    await queueWorkspacePick(page, "/mock");
+    await page.getByTestId("welcome-open-workspace").click();
+    await expect(page.getByTestId("setup-sheet")).toContainText("Were you looking for this?");
+    await page.getByTestId("open-found").click();
+    await expect(page.getByTestId(`workspace-tab-${WORKSPACE_A}`)).toBeVisible();
+
+    // With one open, the sheet shows over it and the open one stays as it is.
+    await queueWorkspacePick(page, `${WORKSPACE_A}/cards`);
+    await page.getByTestId("workspace-tab-add").click();
+    await expect(page.getByTestId("setup-sheet")).toContainText("This folder is part of a Limn workspace");
+    await page.getByTestId("open-whole").click();
+    await expect(page.getByTestId("setup-sheet")).toHaveCount(0);
+    await expect(page.getByTestId("workspace-tabs").getByRole("tab")).toHaveCount(1);
+  });
+
+  test("recent workspaces go by name, from the start screen and the menu", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem("limn:recent")) localStorage.setItem("limn:recent", JSON.stringify([{ path: "/gone/Old plans", name: "Old plans" }]));
+    });
+    await openApp(page);
+    const rows = page.getByTestId("recent-project");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Can't find this folder");
+    await openWorkspace(page);
+    await page.getByTestId("nav-settings").click();
+    await page.getByTestId("workspace-name-input").fill("Two Embers");
+    await page.getByTestId("save-settings").click();
+    await expect.poll(() => recentMenu(page)).toEqual(["Two Embers", "Old plans"]);
+
+    await menuCommand(page, "recent:1");
+    await expect(page.getByText("Can't find “Old plans”.")).toBeVisible();
+    await page.getByTestId(`workspace-tab-close-${WORKSPACE_A}`).click();
+    await expect(rows.first()).toContainText("Two Embers");
+    await rows.nth(1).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Remove from list" }).click();
+    await expect(rows).toHaveCount(1);
+    await menuCommand(page, "recent:0");
+    await expect(page.getByTestId(`workspace-tab-${WORKSPACE_A}`)).toContainText("Two Embers");
+  });
+});

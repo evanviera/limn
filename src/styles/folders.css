@@ -1,0 +1,218 @@
+/* Setting up a folder, and the list of projects opened here (SetupSheet,
+   RecentList). The pattern is in forme-brand's README, "Folders as projects". */
+.folder-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--overlay-bg);
+}
+
+.folder-sheet {
+  display: grid;
+  gap: var(--space-5);
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: var(--space-7);
+  overflow-y: auto;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.folder-sheet h2 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.folder-sheet p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.folder-sheet b {
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.folder-label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.folder-found {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.folder-found-row {
+  display: flex;
+  gap: var(--space-5);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  background: var(--pane-bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.folder-found-text {
+  display: grid;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.folder-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--space-4);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--text-base);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.folder-input:focus {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.folder-sheet .folder-error,
+.folder-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.folder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+}
+
+.folder-actions > button {
+  height: 36px;
+}
+
+.recent-projects {
+  width: 100%;
+}
+
+.recent-projects h2 {
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.recent-projects ul {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 46vh;
+  margin: 0 calc(-1 * var(--space-5));
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.recent-project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-5);
+  width: 100%;
+  height: auto;
+  padding: var(--space-4) var(--space-5);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+button.recent-project {
+  cursor: pointer;
+}
+
+button.recent-project:hover {
+  background: var(--pane-bg-2);
+}
+
+button.recent-project:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--focus-color);
+}
+
+.recent-project-name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-when,
+.recent-place {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.recent-place {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-project.is-missing .recent-project-name {
+  color: var(--text-muted);
+}
+
+.recent-project.is-missing .recent-when {
+  color: var(--text);
+}
+
+.recent-menu {
+  position: fixed;
+  z-index: 70;
+  display: grid;
+  min-width: 180px;
+  padding: var(--space-2);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+
+.recent-menu button {
+  height: 30px;
+  padding: 0 var(--space-4);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.recent-menu button:hover,
+.recent-menu button:focus-visible {
+  outline: none;
+  background: var(--surface-hover);
+}

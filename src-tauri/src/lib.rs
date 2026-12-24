@@ -25,10 +25,12 @@ const FILE_READ_TIMEOUT: Duration = Duration::from_secs(20);
 mod agents_file;
 mod attachments;
 mod card_repair;
+mod folders;
 mod menu;
 mod open_workspaces;
 mod pairing;
 mod persist;
+mod setup;
 mod storage_hints;
 
 use attachments::{
@@ -124,16 +126,21 @@ fn pick_workspace_folder() -> Result<Option<String>, String> {
         .map(|path| path.to_string_lossy().to_string()))
 }
 
-#[tauri::command]
+// Fill in whatever a workspace is missing. Only for folders someone set up
+// (`setup::ensure_workspace`); setting one up is `setup::set_up_workspace`.
 fn init_workspace(path: String) -> Result<(), String> {
-    let root = workspace_root(&path)?;
+    init_workspace_named(&path, None)
+}
+
+fn init_workspace_named(path: &str, name: Option<&str>) -> Result<(), String> {
+    let root = workspace_root(path)?;
     fs::create_dir_all(root.join(".workspace")).map_err(display_err)?;
     fs::create_dir_all(root.join("boards")).map_err(display_err)?;
     fs::create_dir_all(root.join("cards")).map_err(display_err)?;
 
     let settings_path = root.join(".workspace/settings.json");
     if !settings_path.exists() {
-        atomic_write(&settings_path, default_settings(&root)?)?;
+        atomic_write(&settings_path, default_settings(&root, name)?)?;
     }
 
     let members_path = root.join(".workspace/members.json");
@@ -158,6 +165,7 @@ fn init_workspace(path: String) -> Result<(), String> {
 // `load_workspace_meta` + `load_workspace_cards` instead.
 #[tauri::command]
 async fn load_workspace(path: String) -> Result<WorkspaceFiles, String> {
+    setup::ensure_workspace(&path)?;
     init_workspace(path.clone())?;
     let root = workspace_root(&path)?;
 
@@ -186,6 +194,7 @@ async fn load_workspace(path: String) -> Result<WorkspaceFiles, String> {
 // fast so the UI can paint the board shell immediately, then stream cards in.
 #[tauri::command]
 async fn load_workspace_meta(path: String) -> Result<WorkspaceMeta, String> {
+    setup::ensure_workspace(&path)?;
     init_workspace(path.clone())?;
     let root = workspace_root(&path)?;
 
@@ -799,7 +808,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             pick_workspace_folder,
-            init_workspace,
+            setup::check_folder,
+            setup::recent_workspaces,
+            setup::set_up_workspace,
+            setup::set_recent_menu,
             load_workspace,
             load_workspace_meta,
             load_workspace_cards,
@@ -901,11 +913,10 @@ fn atomic_write(path: &Path, content: String) -> Result<(), String> {
     fs::rename(tmp, path).map_err(display_err)
 }
 
-fn default_settings(root: &Path) -> Result<String, String> {
+fn default_settings(root: &Path, name: Option<&str>) -> Result<String, String> {
     let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-    let name = root
-        .file_name()
-        .and_then(|value| value.to_str())
+    let name = name
+        .or_else(|| root.file_name().and_then(|value| value.to_str()))
         .unwrap_or("Limn Workspace");
 
     serde_json::to_string_pretty(&serde_json::json!({
