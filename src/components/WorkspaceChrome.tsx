@@ -21,6 +21,9 @@ interface WelcomeScreenProps {
   desktopRequired: boolean;
   error: string;
   opening: boolean;
+  /** Workspaces opened here before, and the sheet for a folder that isn't one yet. */
+  recentList: ReactNode;
+  setupSheet: ReactNode;
   onContextMenu: (event: ReactMouseEvent<HTMLElement>) => void;
   onOpenWorkspace: () => void;
 }
@@ -30,6 +33,8 @@ export function WelcomeScreen({
   desktopRequired,
   error,
   opening,
+  recentList,
+  setupSheet,
   onContextMenu,
   onOpenWorkspace
 }: WelcomeScreenProps) {
@@ -64,7 +69,9 @@ export function WelcomeScreen({
           </>
         )}
         {error && <p className="error">{error}</p>}
+        {!desktopRequired && recentList}
       </section>
+      {setupSheet}
       {contextMenu}
     </main>
   );

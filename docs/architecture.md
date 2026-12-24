@@ -40,6 +40,7 @@ focused" section before adding code to an existing large file.**
   copies, compares each against the current on-disk entity field by field, and
   offers keep-mine / use-merged / keep-current (discard) resolutions. Pure UI; the
   enumerating/parsing/merging lives in `lib/conflicts.ts` and the IO in `App.tsx`.
+- `useWorkspaceFolders.tsx` — every way into a workspace looks at the folder first (`check_folder`): one that isn't set up gets `SetupSheet.tsx` and nothing is written until someone presses Set up; a missing one is never made again. Also the recent workspaces (`RecentList.tsx`, localStorage `limn:recent`), shown on the welcome screen and in File › Open Recent. `SetupSheet.tsx`, `RecentList.tsx`, `lib/folders.ts` and `src-tauri/src/folders.rs` are the same files in the Locus and Cerno repos; change them together. Limn's commands are in `src-tauri/src/setup.rs`.
 - `WorkspaceTabs.tsx` — the strip of open-workspace tabs across the top of the
   window. Purely presentational (prop-driven): it renders one tab per open
   workspace, a close (×) button per tab, and a + button to open another. All

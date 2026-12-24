@@ -3,8 +3,10 @@ use tauri::{
         AboutMetadataBuilder, Menu, MenuItem, MenuItemBuilder, PredefinedMenuItem, Submenu,
         SubmenuBuilder, HELP_SUBMENU_ID, WINDOW_SUBMENU_ID,
     },
-    AppHandle,
+    AppHandle, Manager,
 };
+
+use crate::setup;
 
 pub(crate) fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let about = AboutMetadataBuilder::new()
@@ -44,6 +46,10 @@ pub(crate) fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>>
         ],
     )?;
 
+    let recent_menu = Submenu::new(app, "Open Recent", true)?;
+    setup::fill_recent(app, &recent_menu, &[])?;
+    app.manage(setup::RecentMenu(recent_menu.clone()));
+
     let file_menu = Submenu::with_items(
         app,
         "File",
@@ -55,6 +61,7 @@ pub(crate) fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>>
                 "Open Workspace...",
                 Some("CmdOrCtrl+O"),
             )?,
+            &recent_menu,
             &item(
                 app,
                 "limn:open-workspace-folder",

@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.3.0",
+    items: [
+      "Opening a folder that isn’t a Limn workspace yet now asks first, and you can name it there. If your team’s workspace is in the folder above or inside it, Limn offers that one instead.",
+      "Recent workspaces: the start screen and File › Open Recent list your workspaces by name, with where each one is.",
+      "If a workspace’s drive isn’t connected, Limn says so instead of making an empty one in its place."
+    ]
+  },
+  {
     version: "1.2.0",
     items: [
       "Cards from Cerno: click “Limn card” on a review note and pick a board. The card appears in that board’s first list with the frame attached, your drawing on it, and a link that opens the shot in Cerno.",

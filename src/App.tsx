@@ -97,6 +97,7 @@ import { MembersView } from "./components/MembersView";
 import { SettingsView } from "./components/SettingsView";
 import { WindowsTitlebar } from "./components/WindowsTitlebar";
 import { WorkspaceTabs } from "./components/WorkspaceTabs";
+import { useWorkspaceFolders } from "./components/useWorkspaceFolders.js";
 import { WelcomeScreen, WorkspaceBanners, WorkspaceSidebar } from "./components/WorkspaceChrome.js";
 import { LIST_WIDTH_MODE_STORAGE_KEY, LIST_WIDTH_STORAGE_KEY, MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH, THEME_STORAGE_KEY } from "./lib/constants";
 import type { ListWidthMode, SlackNotificationKey, ThemeMode } from "./lib/constants";
@@ -406,17 +407,26 @@ export default function App() {
     return { grouped, ungrouped };
   }, [boardGroups, boards]);
 
+  const folders = useWorkspaceFolders({
+    onOpen: async (path) => (await openWorkspace(path)) !== null,
+    onPick: () => openWorkspace(),
+    onError: setError
+  });
+
   useEffect(() => {
     void getOpenWorkspaces()
       .then(async (state) => {
         if (state.paths.length === 0) {
           return;
         }
-        const list = state.paths.map((path) => ({ path, name: workspaceBaseName(path) }));
+        const list = folders.restore(state.paths);
         openWorkspacesRef.current = list;
         setOpenWorkspaces(list);
         const active = state.active && state.paths.includes(state.active) ? state.active : state.paths[0];
-        await openWorkspace(active);
+        // A tab whose drive isn't connected stays; open the next one that's here.
+        for (const path of [active, ...state.paths.filter((other) => other !== active)]) {
+          if (await openWorkspace(path)) return;
+        }
       })
       .catch(() => undefined)
       .finally(() => setIsLoading(false));
@@ -445,6 +455,7 @@ export default function App() {
       return;
     }
     const name = settings.workspaceName || workspaceBaseName(workspacePath);
+    folders.renamed(workspacePath, name);
     const current = openWorkspacesRef.current;
     const existing = current.find((workspace) => workspace.path === workspacePath);
     if (!existing || existing.name === name) {
@@ -825,30 +836,39 @@ export default function App() {
   }
 
   // Open a workspace folder into a tab (picking one when no path is given) and
-  // make it active. Adds a new tab or refreshes an existing tab's name.
-  async function openWorkspace(path?: string) {
+  // make it active. Adds a new tab or refreshes an existing tab's name. A folder
+  // that isn't a workspace yet gets the setup sheet instead (useWorkspaceFolders).
+  // Resolves to the path once it's open, null otherwise.
+  async function openWorkspace(path?: string): Promise<string | null> {
     if (!hasDesktopShell()) {
       // A plain browser tab has no backend to pick or read a folder; surface the
       // desktop-app requirement instead of letting the IPC call throw.
       setError("Limn needs the desktop app to open a workspace folder.");
-      return;
+      return null;
     }
     const selectedPath = path ?? (await pickWorkspaceFolder());
     if (!selectedPath) {
-      return;
+      return null;
     }
 
     setError("");
     setOpening(true);
     try {
+      const project = await folders.check(selectedPath);
+      if (!project) {
+        return null;
+      }
       const name = await loadWorkspaceData(selectedPath);
+      folders.opened({ ...project, name });
       const current = openWorkspacesRef.current;
       const list = current.some((workspace) => workspace.path === selectedPath)
         ? current.map((workspace) => (workspace.path === selectedPath ? { ...workspace, name } : workspace))
         : [...current, { path: selectedPath, name }];
       commitOpenWorkspaces(list, selectedPath);
+      return selectedPath;
     } catch (reason) {
       setError(errorText(reason));
+      return null;
     } finally {
       setOpening(false);
     }
@@ -2428,6 +2448,10 @@ export default function App() {
 
   async function handleMenuCommand(command: string) {
     try {
+      if (command.startsWith("recent:")) {
+        folders.openAt(Number(command.slice("recent:".length)));
+        return;
+      }
       switch (command) {
         case "open-workspace":
           await openWorkspace();
@@ -2622,6 +2646,8 @@ export default function App() {
         desktopRequired={!hasDesktopShell()}
         error={error}
         opening={opening}
+        recentList={folders.recentList}
+        setupSheet={folders.setupSheet}
         onContextMenu={handleDefaultContextMenu}
         onOpenWorkspace={() => void openWorkspace()}
         contextMenu={contextMenu && (
@@ -2638,6 +2664,7 @@ export default function App() {
   return (
     <div className="app-frame" onContextMenu={handleDefaultContextMenu}>
       <WindowsTitlebar />
+      {folders.setupSheet}
       <WorkspaceTabs
         workspaces={openWorkspaces}
         activePath={workspacePath}

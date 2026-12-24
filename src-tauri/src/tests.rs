@@ -1077,3 +1077,25 @@ fn notes_for_limn_are_read_and_cleared_with_their_picture() {
     assert!(dir.join("keep.png").exists(), "only pictures in files/ are removed");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn opening_a_folder_never_makes_a_workspace() {
+    let root = test_workspace("not_set_up");
+    let path = root.to_string_lossy().to_string();
+    fs::create_dir_all(&root).expect("folder");
+    assert!(load_workspace(path.clone()).await.is_err());
+    assert!(load_workspace_meta(path.clone()).await.is_err());
+    assert_eq!(fs::read_dir(&root).unwrap().count(), 0, "nothing was written");
+
+    setup::set_up_workspace(path.clone(), " Two Embers ".to_string()).await.expect("sets up");
+    let files = load_workspace(path.clone()).await.expect("loads");
+    assert!(files.settings.contains("\"workspaceName\": \"Two Embers\""));
+    // Someone else's workspace that synced in meanwhile keeps its name.
+    setup::set_up_workspace(path.clone(), "Other".to_string()).await.expect("sets up");
+    assert_eq!(folders::project(&folders::LIMN, &root).name, "Two Embers");
+
+    let _ = fs::remove_dir_all(&root);
+    let gone = load_workspace(path).await.err().expect("missing folder");
+    assert!(gone.contains("Can't find"), "{gone}");
+    assert!(!root.exists(), "a missing folder isn't made again");
+}
