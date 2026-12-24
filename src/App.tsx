@@ -98,6 +98,7 @@ import { SettingsView } from "./components/SettingsView";
 import { WindowsTitlebar } from "./components/WindowsTitlebar";
 import { WorkspaceTabs } from "./components/WorkspaceTabs";
 import { useWorkspaceFolders } from "./components/useWorkspaceFolders.js";
+import { renameClosedWorkspace } from "./lib/renameWorkspace.js";
 import { WelcomeScreen, WorkspaceBanners, WorkspaceSidebar } from "./components/WorkspaceChrome.js";
 import { LIST_WIDTH_MODE_STORAGE_KEY, LIST_WIDTH_STORAGE_KEY, MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH, THEME_STORAGE_KEY } from "./lib/constants";
 import type { ListWidthMode, SlackNotificationKey, ThemeMode } from "./lib/constants";
@@ -410,6 +411,9 @@ export default function App() {
   const folders = useWorkspaceFolders({
     onOpen: async (path) => (await openWorkspace(path)) !== null,
     onPick: () => openWorkspace(),
+    onRename: renameWorkspace,
+    active: workspacePath,
+    problem: error,
     onError: setError
   });
 
@@ -872,6 +876,21 @@ export default function App() {
     } finally {
       setOpening(false);
     }
+  }
+
+  // Rename a workspace for everyone who shares its folder. The active one saves
+  // like any other settings change; the rest are read and written in place.
+  async function renameWorkspace(path: string, name: string) {
+    const current = settingsRef.current;
+    if (path === workspacePathRef.current && current) {
+      await persistWorkspaceSettings({ ...current, workspaceName: name }, "");
+      return;
+    }
+    await renameClosedWorkspace(path, name);
+    commitOpenWorkspaces(
+      openWorkspacesRef.current.map((workspace) => (workspace.path === path ? { ...workspace, name } : workspace)),
+      workspacePathRef.current
+    );
   }
 
   // Switch focus to an already-open workspace tab, loading its content.
@@ -2346,6 +2365,7 @@ export default function App() {
 
     if (workspacePath) {
       items.push(
+        { label: "Switch or rename workspaces", icon: "folder", onSelect: folders.showSwitcher },
         { label: "Show workspace folder", icon: "folder", onSelect: () => void openWorkspaceFolder(workspacePath) },
         { label: "Reload workspace", icon: "refresh", onSelect: () => void refreshWorkspace() }
       );
@@ -2455,6 +2475,9 @@ export default function App() {
       switch (command) {
         case "open-workspace":
           await openWorkspace();
+          return;
+        case "switch-workspace":
+          if (workspacePathRef.current) folders.showSwitcher();
           return;
         case "open-workspace-folder":
           if (!workspacePath) {
@@ -2647,7 +2670,7 @@ export default function App() {
         error={error}
         opening={opening}
         recentList={folders.recentList}
-        setupSheet={folders.setupSheet}
+        setupSheet={folders.sheets}
         onContextMenu={handleDefaultContextMenu}
         onOpenWorkspace={() => void openWorkspace()}
         contextMenu={contextMenu && (
@@ -2664,7 +2687,7 @@ export default function App() {
   return (
     <div className="app-frame" onContextMenu={handleDefaultContextMenu}>
       <WindowsTitlebar />
-      {folders.setupSheet}
+      {folders.sheets}
       <WorkspaceTabs
         workspaces={openWorkspaces}
         activePath={workspacePath}
@@ -2693,7 +2716,7 @@ export default function App() {
           view={view}
           workspacePath={workspacePath}
           workspaceName={openWorkspaces.find((workspace) => workspace.path === workspacePath)?.name ?? "Workspace"}
-          onOpenWorkspace={() => void openWorkspace()}
+          onSwitchWorkspace={folders.showSwitcher}
           onSelectBoard={(boardId) => {
             setActiveBoardId(boardId);
             setView("board");

@@ -99,7 +99,8 @@ interface WorkspaceSidebarProps {
   onIdentityContextMenu: (event: ReactMouseEvent<HTMLElement>) => void;
   onMoveBoard: (boardId: string, groupId: string | undefined, index: number) => void;
   onOpenDueReminderFilter: () => void;
-  onOpenWorkspace: () => void;
+  /** Switch to another workspace, or rename one. */
+  onSwitchWorkspace: () => void;
   onSelectBoard: (boardId: string) => void;
   onSetView: (view: View) => void;
   onChooseTheme: (event: ReactMouseEvent<HTMLElement>) => void;
@@ -127,14 +128,14 @@ export function WorkspaceSidebar({
   onIdentityContextMenu,
   onMoveBoard,
   onOpenDueReminderFilter,
-  onOpenWorkspace,
+  onSwitchWorkspace,
   onSelectBoard,
   onSetView,
   onChooseTheme
 }: WorkspaceSidebarProps) {
   return (
     <aside className="sidebar" aria-label="Workspace navigation">
-      <button className="sidebar-action" data-testid="open-workspace" disabled={opening} onClick={onOpenWorkspace}>
+      <button className="sidebar-action" data-testid="switch-workspace" title={`${workspaceName}. Switch or rename workspaces`} disabled={opening} onClick={onSwitchWorkspace}>
         {opening ? (
           <>
             <Spinner /> Opening…

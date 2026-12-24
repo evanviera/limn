@@ -11,6 +11,12 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.4.0",
+    items: [
+      "Click the workspace’s name at the top left to switch to another workspace, or to rename one. The new name shows for everyone who shares the folder; the folder itself keeps its name."
+    ]
+  },
+  {
     version: "1.3.0",
     items: [
       "Opening a folder that isn’t a Limn workspace yet now asks first, and you can name it there. If your team’s workspace is in the folder above or inside it, Limn offers that one instead.",
