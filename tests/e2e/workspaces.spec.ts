@@ -303,4 +303,43 @@ test.describe("which folder is a workspace", () => {
     await menuCommand(page, "recent:0");
     await expect(page.getByTestId(`workspace-tab-${WORKSPACE_A}`)).toContainText("Two Embers");
   });
+
+  test("the workspace's name at the top left switches workspaces and renames them", async ({ page }) => {
+    await openApp(page);
+    await openWorkspace(page);
+    await queueWorkspacePick(page, WORKSPACE_B);
+    await page.getByTestId("workspace-tab-add").click();
+    await expect(page.getByTestId(`workspace-tab-${WORKSPACE_B}`)).toBeVisible();
+    const sidebar = page.getByTestId("switch-workspace");
+    await sidebar.click();
+    const sheet = page.getByTestId("switch-sheet");
+    const rows = sheet.getByTestId("recent-project");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText("Open now");
+
+    // The open one, then one that's in another tab.
+    const rename = async (row: number, name: string) => {
+      await sheet.getByTestId("recent-rename").nth(row).click();
+      await page.keyboard.type(name);
+      await page.keyboard.press("Enter");
+      await expect(rows.nth(row)).toContainText(name);
+    };
+    await rename(0, "Lamplight");
+    await expect(sidebar).toContainText("Lamplight");
+    await expect(page.getByTestId(`workspace-tab-${WORKSPACE_B}`)).toContainText("Lamplight");
+    await rename(1, "Two Embers");
+    await expect(page.getByTestId(`workspace-tab-${WORKSPACE_A}`)).toContainText("Two Embers");
+    await expect.poll(() => recentMenu(page)).toEqual(["Lamplight", "Two Embers"]);
+
+    await rows.nth(1).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(sidebar).toContainText("Two Embers");
+    await page.getByTestId("nav-settings").click();
+    await expect(page.getByTestId("workspace-name-input")).toHaveValue("Two Embers");
+
+    await menuCommand(page, "switch-workspace");
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  });
 });

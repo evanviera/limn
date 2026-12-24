@@ -62,6 +62,7 @@ pub(crate) fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>>
                 Some("CmdOrCtrl+O"),
             )?,
             &recent_menu,
+            &item(app, "limn:switch-workspace", "Workspaces...", None)?,
             &item(
                 app,
                 "limn:open-workspace-folder",

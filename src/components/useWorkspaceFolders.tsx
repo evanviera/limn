@@ -3,6 +3,7 @@ import { addRecent, folderBase, placeOf, type FolderCheck, type FolderProject, t
 import { checkFolder, openWorkspaceFolder, recentWorkspaces, setRecentMenu, setUpWorkspace } from "../storage.js";
 import { RecentList } from "./RecentList.js";
 import { SetupSheet } from "./SetupSheet.js";
+import { SwitchSheet } from "./SwitchSheet.js";
 
 const RECENT_KEY = "limn:recent";
 
@@ -26,6 +27,12 @@ interface Options {
   onOpen: (path: string) => Promise<boolean>;
   /** Pick a folder and open it; the path that opened, or null. */
   onPick: () => Promise<string | null>;
+  /** Give a workspace another name, for everyone who shares its folder. */
+  onRename: (path: string, name: string) => Promise<void>;
+  /** The open workspace's folder, "" when none is. */
+  active: string;
+  /** What went wrong opening one, for the Workspaces sheet. */
+  problem: string;
   onError: (message: string) => void;
 }
 
@@ -41,16 +48,20 @@ export interface WorkspaceFolders {
   /** File › Open Recent, by its place in the list. */
   openAt: (index: number) => void;
   recentList: ReactNode;
-  setupSheet: ReactNode;
+  /** Switch workspaces, or rename one: the workspace's name at the top left. */
+  showSwitcher: () => void;
+  /** The setup sheet or the Workspaces sheet, whichever is open. */
+  sheets: ReactNode;
 }
 
 /** Every way into a workspace looks at the folder first: Limn writes into one
  *  only after someone sets it up. Also the workspaces opened on this computer,
- *  for the welcome screen and File › Open Recent. */
-export function useWorkspaceFolders({ onOpen, onPick, onError }: Options): WorkspaceFolders {
+ *  for the welcome screen, the Workspaces sheet and File › Open Recent. */
+export function useWorkspaceFolders({ onOpen, onPick, onRename, active, problem, onError }: Options): WorkspaceFolders {
   const [recent, setRecentState] = useState(readRecent);
   const recentRef = useRef(recent);
   const [sheet, setSheet] = useState<FolderCheck | null>(null);
+  const [switching, setSwitching] = useState(false);
 
   function setRecent(list: RecentProject[]) {
     recentRef.current = list;
@@ -83,14 +94,36 @@ export function useWorkspaceFolders({ onOpen, onPick, onError }: Options): Works
     if (found && path !== r.path && found.name === r.name) setRecent(recentRef.current.filter((o) => o.path !== r.path));
   }
 
+  function renamed(path: string, name: string) {
+    if (recentRef.current.some((r) => r.path === path && r.name !== name)) {
+      setRecent(recentRef.current.map((r) => (r.path === path ? { ...r, name } : r)));
+    }
+  }
+
+  const list = (
+    <RecentList
+      title="Recent workspaces"
+      recent={recent}
+      current={active}
+      look={recentWorkspaces}
+      onOpen={(path) => (active && path === active ? setSwitching(false) : void onOpen(path))}
+      onLocate={(r) => void locate(r)}
+      onRemove={(path) => setRecent(recentRef.current.filter((r) => r.path !== path))}
+      onReveal={(path) => void openWorkspaceFolder(path).catch((reason) => onError(String(reason)))}
+      onRename={async (path, name) => {
+        await onRename(path, name);
+        renamed(path, name);
+      }}
+    />
+  );
+
   return {
     check,
-    opened: (project) => setRecent(addRecent(recentRef.current, project)),
-    renamed(path, name) {
-      if (recentRef.current.some((r) => r.path === path && r.name !== name)) {
-        setRecent(recentRef.current.map((r) => (r.path === path ? { ...r, name } : r)));
-      }
+    opened(project) {
+      setSwitching(false);
+      setRecent(addRecent(recentRef.current, project));
     },
+    renamed,
     restore(paths) {
       const known = recentRef.current;
       const tabs = paths.map((path) => ({ path, name: known.find((r) => r.path === path)?.name ?? folderBase(path) }));
@@ -102,18 +135,9 @@ export function useWorkspaceFolders({ onOpen, onPick, onError }: Options): Works
       const r = recentRef.current[index];
       if (r) void onOpen(r.path);
     },
-    recentList: (
-      <RecentList
-        title="Recent workspaces"
-        recent={recent}
-        look={recentWorkspaces}
-        onOpen={(path) => void onOpen(path)}
-        onLocate={(r) => void locate(r)}
-        onRemove={(path) => setRecent(recentRef.current.filter((r) => r.path !== path))}
-        onReveal={(path) => void openWorkspaceFolder(path).catch((reason) => onError(String(reason)))}
-      />
-    ),
-    setupSheet: sheet && (
+    recentList: list,
+    showSwitcher: () => setSwitching(true),
+    sheets: sheet ? (
       <SetupSheet
         key={sheet.project.path}
         check={sheet}
@@ -128,6 +152,10 @@ export function useWorkspaceFolders({ onOpen, onPick, onError }: Options): Works
         onRetry={() => void onOpen(sheet.project.path)}
         onClose={() => setSheet(null)}
       />
-    )
+    ) : switching && active ? (
+      <SwitchSheet title="Workspaces" primary="primary" openLabel="Open workspace folder…" problem={problem} onPick={() => void onPick()} onClose={() => setSwitching(false)}>
+        {list}
+      </SwitchSheet>
+    ) : null
   };
 }
